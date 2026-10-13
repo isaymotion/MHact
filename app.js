@@ -3,12 +3,12 @@ const store={get(){try{return JSON.parse(localStorage.getItem("mhTrainer")||"{}"
 let S=Object.assign({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{}},store.get());if(!S.mhaPathways)S.mhaPathways={};if(!S.sdomhLearning)S.sdomhLearning={};if(!S.sdomhCasePlans)S.sdomhCasePlans={};const save=()=>store.set(S);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const tabs={wrongs,irr:irrTab,faculty:facultyTab,home,law,sdoh,ph:phData,sdohCases,disclose,sec13,forms,viol,audit,rights,ex,lib,comm,quiz,cards,cases,capacity,review,screen,ref,glossary,osce,educators,sdomhMatch,sdomhCasePlanner,mhaPathways};
+const tabs={pocket:pocketCards,wrongs,irr:irrTab,faculty:facultyTab,home,law,sdoh,ph:phData,sdohCases,disclose,sec13,forms,viol,audit,rights,ex,lib,comm,quiz,cards,cases,capacity,review,screen,ref,glossary,osce,educators,sdomhMatch,sdomhCasePlanner,mhaPathways};
 const navGroups=[
   ["LEARN",[["home","Home","⌂"],["law","The Act","▤"],["irr","IRR (Rules)","§"],["glossary","Glossary","Aa"],["sdoh","Determinants","◉"],["ph","Philippine data","◈"],["sdohCases","SDoMH Case Library","▧"],["disclose","Confidentiality","◌"],["sec13","Sec. 13","▣"],["forms","Forms","▤"],["viol","Violations","⚑"],["audit","Facility audit","▧"],["rights","Rights & complaints","♡"]]],
   ["APPLY",[["ex","Exercises","◇"],["lib","Interventions","✳"],["mhaPathways","Mental Health Act Pathways","⑂"],["sdomhMatch","SDoMH Intervention Matching","⇄"],["sdomhCasePlanner","Case-Based SDoMH Planner","▧"],["comm","Community","♧"]]],
   ["PRACTICE",[["quiz","Quiz","▣"],["wrongs","Wrong answers","↻"],["cards","Flashcards","▤"],["cases","Cases","♧"],["osce","OSCE stations","✓"],["capacity","Capacity","◉"]]],
-  ["TOOLS",[["review","15-day IRB","▦"],["screen","Social screen","⊙"],["ref","Act reference map","☷"],["educators","Educator tools","▤"],["faculty","Faculty tools","✎"]]]
+  ["TOOLS",[["review","15-day IRB","▦"],["screen","Social screen","⊙"],["ref","Act reference map","☷"],["pocket","Pocket cards","▭"],["educators","Educator tools","▤"],["faculty","Faculty tools","✎"]]]
 ];
 const names=Object.fromEntries(navGroups.flatMap(g=>g[1].map(x=>[x[0],x[1]])));
 $("#nav").innerHTML=navGroups.map(([group,items])=>`<section class="nav-group"><div class="nav-group-label">${group}</div>${items.map(([k,label,icon])=>`<button data-k="${k}" aria-label="${label}"><span class="nav-icon" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join("")}</section>`).join("");
@@ -480,6 +480,7 @@ function buildSearchIndex(){const out=[];const add=(section,title,body,kind,ref)
  (window.SDOH||[]).forEach((x,i)=>add('Determinants',x.n,`${x.w} ${x.e} ${x.c} ${x.a}`,'sdoh',i));
  (window.PHDATA||[]).forEach(s=>add('Philippine data',s.label,`${s.value} ${s.detail} ${s.basis} ${(window.PHSRC[s.s]||{}).cite||''}`,'ph',s.id));
  (window.IRR_ADDS||[]).forEach(x=>add('IRR',`IRR Sec. ${x.irr}: ${x.title}`,`${x.quote} ${x.summary} ${x.practice||''} Act Sec. ${x.act||''}`,'irr',x.irr));
+ (window.POCKET_CARDS||[]).forEach(c=>add('Pocket cards',`Pocket card: ${c.title}`,`${c.lines.join(' ')} ${c.src}`,'pocket',c.id));
  (window.SDOMH_CASES||[]).forEach((x,i)=>{add('SDoMH Case Library',x.title,`${x.setting} ${x.presentation} ${x.context} ${x.formulation} ${x.rights} ${x.determinants.map(d=>`${d.level} ${d.risk} ${d.protect}`).join(' ')} ${x.questions.join(' ')}`,'sdoh-case',x.id)});
  (window.SDOMH_CASES||[]).forEach(x=>{const ds=(window.SDOMH_LEARNING||{})[x.id]||[];ds.forEach((d,i)=>add('SDoMH Interactive Learning · '+x.title,d.prompt,d.options.map(o=>o.label+' '+o.feedback).join(' '),'sdoh-case',x.id));add('SDoMH Intervention Plan',x.title,'Individual family community health service systems structural determinants follow-up outcome measure intervention plan','sdoh-case',x.id)});
  (window.GLOSSARY||[]).forEach(t=>add('Glossary',t.term,`${t.definition} ${(t.tags||[]).join(' ')}`,'glossary',t.term));
@@ -500,11 +501,12 @@ function showGlobalResults(q){q=q.trim().toLowerCase();if(q.length<2){globalResu
 globalSearch.addEventListener('input',e=>showGlobalResults(e.target.value));
 globalSearch.addEventListener('keydown',e=>{if(e.key==='Escape'){globalResults.hidden=true;globalSearch.blur()}if(e.key==='Enter'&&searchHits.length){e.preventDefault();const ix=searchActive>=0?searchActive:0;openSearchResult(searchHits[ix])}if(e.key==='ArrowDown'){e.preventDefault();searchActive=Math.min(searchActive+1,searchHits.length-1);globalResults.querySelectorAll('[data-result]').forEach((b,i)=>b.classList.toggle('selected',i===searchActive))}if(e.key==='ArrowUp'){e.preventDefault();searchActive=Math.max(0,searchActive-1);globalResults.querySelectorAll('[data-result]').forEach((b,i)=>b.classList.toggle('selected',i===searchActive))}});
 globalResults.addEventListener('click',e=>{const b=e.target.closest('[data-result]');if(b)openSearchResult(searchHits[+b.dataset.result])});document.addEventListener('click',e=>{if(!e.target.closest('.global-search-wrap'))globalResults.hidden=true});
-function openSearchResult(x){globalResults.hidden=true;globalSearch.blur();if(x.kind==='law'){openActReference(x.ref);return}const dest=({'sdoh-case':'sdohCases',sdoh:'sdoh',glossary:'glossary',quiz:'quiz',cards:'cards',cases:'cases', 'case-step':'cases',lib:'lib',ref:'ref',osce:'osce','sdomh-matching':'sdomhMatch','sdomh-case-planner':'sdomhCasePlanner',ph:'ph',irr:'irr'})[x.kind]||'home';go(dest);
+function openSearchResult(x){globalResults.hidden=true;globalSearch.blur();if(x.kind==='law'){openActReference(x.ref);return}const dest=({'sdoh-case':'sdohCases',sdoh:'sdoh',glossary:'glossary',quiz:'quiz',cards:'cards',cases:'cases', 'case-step':'cases',lib:'lib',ref:'ref',osce:'osce','sdomh-matching':'sdomhMatch','sdomh-case-planner':'sdomhCasePlanner',ph:'ph',irr:'irr',pocket:'pocket'})[x.kind]||'home';go(dest);
  if(x.kind==='sdoh-case'){renderSDoMHCase(x.ref)}
  else if(x.kind==='sdoh'){const el=$(`#sdoh-item-${x.ref}`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('act-target-highlight')}}
  else if(x.kind==='glossary'){const q=$('#gq');if(q){q.value=x.ref;q.dispatchEvent(new Event('input'));}}
  else if(x.kind==='irr'){openIrrReference(x.ref)}
+ else if(x.kind==='pocket'){const el=document.getElementById('pc-'+x.ref);if(el){el.scrollIntoView({block:'center'});el.classList.add('act-target-highlight');setTimeout(()=>el.classList.remove('act-target-highlight'),1800)}}
  else if(x.kind==='ph'){const el=$(`#ph-${x.ref}`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('act-target-highlight')}}
  else if(x.kind==='ref'){const row=[...V.querySelectorAll('tr')].find(el=>el.textContent.includes(String(x.ref)));if(row)row.scrollIntoView({behavior:'smooth',block:'center'})}
  else if(x.kind==='osce'){const b=V.querySelector(`[data-osce="${CSS.escape(String(x.ref))}"]`);if(b)b.click()}
@@ -772,6 +774,31 @@ function wrongs(){S.miss=S.miss||{};
  list()}
 function appForward(){if(histIdx<histMax)history.forward()}
 function navState(){const b=$('#app-back'),f=$('#app-forward');if(b)b.disabled=(histIdx<=0&&currentTab==='home');if(f)f.disabled=!(histIdx<histMax)}
+
+
+// ---------- Pocket cards ----------
+function pocketCards(){const C=window.POCKET_CARDS||[];S.pocketOff=Array.isArray(S.pocketOff)?S.pocketOff:[];S.pocketLayout=S.pocketLayout==='four'?'four':'two';
+ const doms=(D.screen||[]).map(s=>s.d.toLowerCase()).join(', ');
+ const txt=l=>l.replace('{{DOMAINS}}',doms);
+ const li=l=>{const t=txt(l);return /^Practice:/.test(t)?`<li class="pc-practice"><b>Practice:</b>${esc(t.slice(9))}</li>`:`<li>${esc(t)}</li>`};
+ const FOOT='This app was created by Isabella Navarro, MD. Latest version October 2026. Educational use only, not legal or clinical advice. Check the Act, the IRR and local policy.';
+ V.innerHTML=`<h2>Pocket cards</h2><p class="mut">One-page summaries for the ward, the clinic and the OSCE room. Choose the cards, then print or save as a PDF and cut along the dashed lines. Lines marked "Practice" are clinical reasoning, not law. Act and IRR section numbers differ, so the cards name the document each time.</p>
+ <div class="card"><h3>Choose cards</h3><p><button class="btn alt" id="pc-all" type="button">Select all</button> <button class="btn alt" id="pc-none" type="button">Select none</button></p>${C.map(c=>`<label class="chk"><input type="checkbox" data-pc="${esc(c.id)}"><span>${esc(c.title)}</span></label>`).join('')}
+ <p><label>Layout <select id="pc-layout"><option value="two">Larger text (2 columns)</option><option value="four">Pocket size (smaller text)</option></select></label></p>
+ <p><button class="btn" id="pc-print" type="button">Print or save as PDF</button> <button class="btn alt" id="pc-copy" type="button">Copy as text</button> <span id="pc-msg" class="note" aria-live="polite"></span></p></div>
+ <div id="doc" class="pocket"></div>`;
+ V.querySelectorAll('[data-pc]').forEach(c=>c.checked=!S.pocketOff.includes(c.dataset.pc));$('#pc-layout').value=S.pocketLayout;
+ const chosen=()=>C.filter(c=>V.querySelector(`[data-pc="${c.id}"]`).checked);
+ const draw=()=>{const sel=chosen();S.pocketOff=C.filter(c=>!sel.includes(c)).map(c=>c.id);S.pocketLayout=$('#pc-layout').value;save();
+  const d=$('#doc');d.className='pocket'+(S.pocketLayout==='four'?' four':'');
+  d.innerHTML=sel.length?sel.map(c=>`<div class="pcard" id="pc-${esc(c.id)}"><h4>${esc(c.title)}</h4><ul>${c.lines.map(li).join('')}</ul><div class="pc-src">${esc(c.src)}</div></div>`).join('')+`<p class="pc-foot">${esc(FOOT)}</p>`:'<p class="mut">Tick at least one card.</p>'};
+ V.querySelectorAll('[data-pc]').forEach(c=>c.onchange=draw);$('#pc-layout').onchange=draw;
+ $('#pc-all').onclick=()=>{V.querySelectorAll('[data-pc]').forEach(c=>c.checked=true);draw()};$('#pc-none').onclick=()=>{V.querySelectorAll('[data-pc]').forEach(c=>c.checked=false);draw()};
+ $('#pc-print').onclick=()=>{if(!chosen().length){$('#pc-msg').textContent='Tick at least one card first.';return}$('#pc-msg').textContent='';document.body.classList.add('pd');window.print();document.body.classList.remove('pd')};
+ $('#pc-copy').onclick=()=>{const sel=chosen();if(!sel.length){$('#pc-msg').textContent='Tick at least one card first.';return}
+  const t=sel.map(c=>`${c.title.toUpperCase()}\n${c.lines.map(l=>'- '+txt(l)).join('\n')}\n(${c.src})`).join('\n\n')+'\n\n'+FOOT;
+  navigator.clipboard.writeText(t).then(()=>$('#pc-msg').textContent='Copied.',()=>$('#pc-msg').textContent='Copy was blocked. Select the cards on screen and copy them manually.')};
+ draw()}
 
 {const st=history.state;histIdx=st&&typeof st.idx==="number"?st.idx:0;histMax=histIdx;history.replaceState({tab:null,idx:histIdx},"")}go(Object.keys(names).includes(location.hash.slice(1))?location.hash.slice(1):"home",{replace:true});
 $('#export-progress').onclick=()=>{const blob=new Blob([JSON.stringify({format:'mh-trainer-progress',version:1,exportedAt:new Date().toISOString(),progress:S,community:(()=>{try{return JSON.parse(localStorage.getItem('mhComm')||'{}')}catch(_){return {}}})(),theme:(()=>{try{return localStorage.getItem('mhTrainerTheme')}catch(_){return null}})()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mh-trainer-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('#import-progress').onclick=()=>$('#progress-file').click();$('#progress-file').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const obj=JSON.parse(await file.text());const imported=obj?.progress;if(obj?.format!=='mh-trainer-progress'||!imported||typeof imported!=='object')throw new Error('This is not an MH Trainer progress backup.');if(!confirm('Import this backup? It will replace the progress currently saved in this browser.'))return;S=Object.assign({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{}},imported);if(!S.mhaPathways)S.mhaPathways={};if(!S.sdomhLearning)S.sdomhLearning={};if(!S.sdomhMatching)S.sdomhMatching={};if(!S.sdomhCasePlans)S.sdomhCasePlans={};save();if(obj.community)localStorage.setItem('mhComm',JSON.stringify(obj.community));if(obj.theme)setTheme(obj.theme);go(Object.keys(names).includes(location.hash.slice(1))?location.hash.slice(1):'home',{fromHistory:true});alert('Progress imported.')}catch(err){alert('Could not import progress: '+err.message)}finally{e.target.value=''}};

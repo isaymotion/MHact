@@ -66,3 +66,9 @@ main{width:min(100%,1120px);margin:0 auto;padding:clamp(24px,4vw,48px) clamp(20p
 
 .app-back[disabled]{opacity:.4;cursor:default}.app-forward{margin-left:6px}
 @media(max-width:480px){.app-nav-label{display:none}.app-back{min-width:44px}}
+
+.pocket{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:14px 0}
+.pcard{border:1.5px dashed var(--mut);border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.4;background:var(--card);break-inside:avoid;page-break-inside:avoid}
+.pcard h4{margin:0 0 6px;font:700 14px "Avenir Next","Segoe UI",system-ui,sans-serif}.pcard ul{margin:0;padding-left:16px}.pcard li{margin:3px 0}
+.pocket.four .pcard{font-size:11.5px;padding:8px 10px}.pc-practice{font-style:italic}.pc-src{margin-top:8px;font-size:11px;color:var(--mut)}.pc-foot{grid-column:1/-1;font-size:11px;color:var(--mut);margin:4px 0}
+@media print{body.pd .pocket{grid-template-columns:repeat(2,1fr);gap:8px;margin:0}body.pd .pcard{background:#fff;color:#000;border-color:#555;font-size:10pt}body.pd .pocket.four .pcard{font-size:8.5pt}body.pd .pc-src,body.pd .pc-foot{color:#333}body.pd #doc a{color:inherit;text-decoration:none;font-weight:inherit}html:has(body.pd),body.pd,body.pd *{transition:none!important;animation:none!important}html:has(body.pd){color-scheme:light!important}html:has(body.pd),body.pd{background:#fff!important;color:#000}body.pd .pcard h4{color:#000}}
