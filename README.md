@@ -51,7 +51,7 @@ The intervention answer key is an educational aid. Multiple plans may be reasona
 The 2019–2023 strategic plan is identified by its actual period and is not represented as the current plan. OSCE stations, scoring prompts, and model responses are educational material, not validated national assessment tools or quotations from statute. Check the full Act, current implementing rules and regulations, local protocols, and authoritative sources before clinical or legal use. Fictional cases only. Not legal or clinical advice.
 
 ---
-Created by Isabella Navarro, MD · Latest version October 2026 · SDoMH Intervention Matching Release 4 · isaymotion@gmail.com
+Created by Isabella Navarro, MD · Latest version December 2026 · SDoMH Intervention Matching Release 4 · isaymotion@gmail.com
 
 
 ### Intervention matching — Release 2
