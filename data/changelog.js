@@ -3,6 +3,18 @@
    Add an entry for every release, then bump APP_META.version, VERSION in sw.js, and "Latest version" in the footer / README. */
 window.APP_CHANGELOG = [
   {
+    version: '36.0.0',
+    date: '2026-12-23',
+    title: 'Five-minute mix, reasons for every option, Which section?',
+    summary: 'Home now starts with a short daily mix, the Quiz explains every option, and look-alike sections of the Act have their own drill.',
+    items: [
+      { type: 'feature', text: 'Five-minute mix: ten items a day from the flashcards you are due for, the questions you missed, and questions you have not tried. Stop any time and continue later the same day.', href: '#/daily' },
+      { type: 'feature', text: 'Quiz: after you answer, every option now shows why it is right or wrong, with the section to check. The same reasons appear in Wrong answers.', href: '#/quiz' },
+      { type: 'feature', text: 'Which section? has 60 short situations in ten groups of look-alike provisions, such as legal representative and supporter, or Sec. 24 and Sec. 34. The Compare view puts each group side by side.', href: '#/which' },
+      { type: 'update', text: 'Home: the mix is now the main card. The legal cases moved to a tile under Learn and apply.' }
+    ]
+  },
+  {
     version: '35.2.0',
     date: '2026-12-23',
     title: 'Spaced review, practice by section, Mastery map',

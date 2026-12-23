@@ -8,18 +8,18 @@ const _timers=new Set(),setInterval=(fn,ms)=>{const id=window.setInterval(fn,ms)
 const PCMH_URL='https://www.who.int/philippines/news/detail/12-10-2023-doh--who-launch-philippine-council-for-mental-health-strategic-framework-2024-2028',PCMH_LINK=`<a href="${PCMH_URL}" target="_blank" rel="noopener">About the 2024–2028 Strategic Framework (WHO)</a>`,PCMH_NOTE='Its successor is the Philippine Council for Mental Health Strategic Framework 2024–2028, launched by the DOH with WHO on 12 October 2023.';
 const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const store={get(){try{return JSON.parse(localStorage.getItem("mhTrainer")||"{}")}catch(e){return{}}},set(o){try{localStorage.setItem("mhTrainer",JSON.stringify(o))}catch(e){}}};
-let S=Object.assign({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{},srs:{}},store.get());if(!S.mhaPathways)S.mhaPathways={};if(!S.sdomhLearning)S.sdomhLearning={};if(!S.sdomhCasePlans)S.sdomhCasePlans={};const save=()=>store.set(S);
+let S=Object.assign({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{},srs:{},which:{},daily:{}},store.get());if(!S.mhaPathways)S.mhaPathways={};if(!S.sdomhLearning)S.sdomhLearning={};if(!S.sdomhCasePlans)S.sdomhCasePlans={};const save=()=>store.set(S);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const tabs={pocket:pocketCards,wrongs,irr:irrTab,faculty:facultyTab,home,mastery,law,sdoh,ph:phData,sdohCases,disclose,sec13,forms,viol,audit,rights,ex,lib,comm,quiz,cards,cases,capacity,review,screen,ref,glossary,osce,educators,sdomhMatch,sdomhCasePlanner,mhaPathways};
+const tabs={pocket:pocketCards,wrongs,irr:irrTab,faculty:facultyTab,home,mastery,daily,which:whichSection,law,sdoh,ph:phData,sdohCases,disclose,sec13,forms,viol,audit,rights,ex,lib,comm,quiz,cards,cases,capacity,review,screen,ref,glossary,osce,educators,sdomhMatch,sdomhCasePlanner,mhaPathways};
 const navGroups=[
   ["LEARN",[["home","Home","⌂"],["law","The Act","▤"],["irr","IRR (Rules)","§"],["glossary","Glossary","Aa"],["sdoh","Determinants","◉"],["ph","Philippine data","◈"],["sdohCases","SDoMH Case Library","▧"],["disclose","Confidentiality","◌"],["sec13","Sec. 13","▣"],["forms","Forms","▤"],["viol","Violations","⚑"],["audit","Facility audit","▧"],["rights","Rights & complaints","♡"]]],
   ["APPLY",[["ex","Exercises","◇"],["lib","Interventions","✳"],["mhaPathways","Mental Health Act Pathways","⑂"],["sdomhMatch","SDoMH Intervention Matching","⇄"],["sdomhCasePlanner","Case-Based SDoMH Planner","▧"],["comm","Community","♧"]]],
-  ["PRACTICE",[["mastery","Mastery map","▦"],["quiz","Quiz","▣"],["wrongs","Wrong answers","↻"],["cards","Flashcards","▤"],["cases","Cases","♧"],["osce","OSCE stations","✓"],["capacity","Capacity","◉"]]],
+  ["PRACTICE",[["daily","Five-minute mix","☀"],["mastery","Mastery map","▦"],["quiz","Quiz","▣"],["which","Which section?","⇄"],["wrongs","Wrong answers","↻"],["cards","Flashcards","▤"],["cases","Cases","♧"],["osce","OSCE stations","✓"],["capacity","Capacity","◉"]]],
   ["TOOLS",[["review","15-day IRB","▦"],["screen","Social screen","⊙"],["ref","Act reference map","☷"],["pocket","Pocket cards","▭"],["educators","Educator tools","▤"],["faculty","Faculty tools","✎"]]]
 ];
 const names=Object.fromEntries(navGroups.flatMap(g=>g[1].map(x=>[x[0],x[1]])));
-const DEFAULTS=()=>({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{},srs:{}});
+const DEFAULTS=()=>({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{},srs:{},which:{},daily:{}});
 /* ===== Spaced review, section index and "Practice this section" (35.2.0) =====
    Flashcards: [front, back, Act sections, permanent id]. S.srs[id] = {b: box 0-4, due: local day number, last: day last marked}.
    Got it moves a card up one box and schedules it SR_DAYS[box] days ahead; Missed sends it back to box 0, due today.
@@ -97,14 +97,14 @@ let currentTab=null;
 function go(k,opts){if(k==='whatsnew'){location.hash='#/whats-new';return}if(!tabs[k])k='home';if(window.MHShell)window.MHShell.go(k,opts||{});else render(k)}
 function render(k){if(!tabs[k])k='home';stopTimers();currentTab=k;V.oninput=null;tabs[k]()}
 
-function home(){const q=Object.values(S.quiz),ok=q.filter(x=>x).length,cs=Object.keys(S.cases).length,nCases=D.cases.length,sc=Object.values(S.sdomhLearning||{}).filter(x=>x&&x.completed).length,sdCases=(window.SDOMH_CASES||[]).length,wr=Object.keys(S.miss||{}).length,known=(S.knownCards||[]).length,due=srDue().length,mLv=Object.keys(secIndex()).map(n=>secLevel(+n)).filter(Boolean),mStrong=mLv.filter(x=>x.level==='strong').length,mShaky=mLv.filter(x=>x.level==='shaky').length,cardsTotal=(window.FLASHCARDS?.ra?.length||0)+(window.FLASHCARDS?.sdoh?.length||0),law=window.LAW||[],secs=law.reduce((n,c)=>n+c.s.length,0),osAll=window.OSCE_STATIONS||[],osCore=osAll.filter(x=>x.kind!=='SDoMH OSCE'&&x.kind!=='Faculty OSCE').length,osSd=(window.SDOMH_OSCE_STATIONS||[]).length,pw=window.MHA_PATHWAYS||[],pwDone=pw.filter(c=>(S.mhaPathways[c.id]||{}).completed).length,pct=nCases?Math.round(cs/nCases*100):0,allDone=nCases&&cs>=nCases;
+function home(){const q=Object.values(S.quiz),ok=q.filter(x=>x).length,cs=Object.keys(S.cases).length,nCases=D.cases.length,sc=Object.values(S.sdomhLearning||{}).filter(x=>x&&x.completed).length,sdCases=(window.SDOMH_CASES||[]).length,wr=Object.keys(S.miss||{}).length,known=(S.knownCards||[]).length,due=srDue().length,mLv=Object.keys(secIndex()).map(n=>secLevel(+n)).filter(Boolean),mStrong=mLv.filter(x=>x.level==='strong').length,mShaky=mLv.filter(x=>x.level==='shaky').length,cardsTotal=(window.FLASHCARDS?.ra?.length||0)+(window.FLASHCARDS?.sdoh?.length||0),law=window.LAW||[],secs=law.reduce((n,c)=>n+c.s.length,0),osAll=window.OSCE_STATIONS||[],osCore=osAll.filter(x=>x.kind!=='SDoMH OSCE'&&x.kind!=='Faculty OSCE').length,osSd=(window.SDOMH_OSCE_STATIONS||[]).length,pw=window.MHA_PATHWAYS||[],pwDone=pw.filter(c=>(S.mhaPathways[c.id]||{}).completed).length,mix=dailyState();
 const hub=(k,dot,t,m)=>`<a class="hub hub--mode" href="#/${k}" style="--c:var(--${dot})"><span class="hub__t"><span class="hub__dot" aria-hidden="true"></span>${t}</span><span class="hub__m">${m}</span></a>`;
 const tool=(k,t,m)=>`<a class="tool" href="#/${k}"><span class="tool__name">${t}</span><span class="tool__meta">${m}</span></a>`;
 V.innerHTML=`<div class="home2"><div class="home2__head"><p class="home2__eyebrow">RA 11036 · Social determinants of mental health</p><h1 class="home2__h">Rights-based care meets social action</h1></div>
 <button type="button" class="home2__search" id="home-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search the Act, IRR, cases, terms</span></button>
-<section class="cont" aria-label="${cs?'Continue':'Where to start'}"><p class="cont__k">${allDone?'All cases done':cs?'Continue':'Where to start'}</p><h2 class="cont__t"><a href="#/cases">Run a case</a></h2><p class="cont__m">The law and the social context together · ${cs} of ${nCases} cases done</p><div class="cont__bar" role="progressbar" aria-label="Cases completed" aria-valuemin="0" aria-valuemax="${nCases}" aria-valuenow="${cs}"><span style="width:${pct}%"></span></div><a class="btn btn--solid cont__go" href="#/cases">${allDone?'Review the cases':cs?'Continue the cases':'Start a case'}</a></section>
+<section class="cont" aria-label="Today"><p class="cont__k">${mix.finished?'Done for today':'Today'}</p><h2 class="cont__t"><a href="#/daily">Five-minute mix</a></h2><p class="cont__m">${mix.finished?`You got ${mix.good} of ${mix.total} today`:mix.done?`${mix.done} of ${mix.total} answered`:'A few cards and questions, chosen from what you are due for and what you missed'}</p>${mix.done?`<div class="cont__bar" role="progressbar" aria-label="Today's mix" aria-valuemin="0" aria-valuemax="${mix.total}" aria-valuenow="${mix.done}"><span style="width:${Math.round(mix.done/mix.total*100)}%"></span></div>`:''}<a class="btn btn--solid cont__go" href="#/daily">${mix.finished?'See today\u2019s results':mix.done?'Continue the mix':'Start the mix'}</a></section>
 <div class="duo"><a class="duo__card" href="#/wrongs"><span class="duo__k">Wrong answers</span><span class="duo__v"><b>${wr}</b> to review</span></a><a class="duo__card" href="#/cards"><span class="duo__k">Flashcards</span><span class="duo__v"><b>${due}</b> due today</span></a></div>
-<h2 class="home2__label">Learn and apply</h2><div class="hubs hubs--modes">${hub('law','m-law','The Act and IRR',`${law.length} chapters, ${secs} sections`)}${hub('mhaPathways','m-path','Act pathways',`${pwDone} of ${pw.length} decision cases done`)}${hub('sdohCases','m-sdoh','SDoMH cases',`${sc} of ${sdCases} completed`)}${hub('mastery','m-cards','Mastery map',`${mStrong} strong, ${mShaky} shaky of ${mLv.length} sections`)}${hub('osce','m-osce','OSCE stations',`${osCore} core, ${osSd} SDoMH`)}${hub('sdoh','m-det','Determinants','WHO and Gulbenkian framework')}</div>
+<h2 class="home2__label">Learn and apply</h2><div class="hubs hubs--modes">${hub('law','m-law','The Act and IRR',`${law.length} chapters, ${secs} sections`)}${hub('cases','m-law','Legal cases',`${cs} of ${nCases} cases done`)}${hub('mhaPathways','m-path','Act pathways',`${pwDone} of ${pw.length} decision cases done`)}${hub('sdohCases','m-sdoh','SDoMH cases',`${sc} of ${sdCases} completed`)}${hub('mastery','m-cards','Mastery map',`${mStrong} strong, ${mShaky} shaky of ${mLv.length} sections`)}${hub('which','m-cards','Which section?','Look-alike provisions, compared and drilled')}${hub('osce','m-osce','OSCE stations',`${osCore} core, ${osSd} SDoMH`)}${hub('sdoh','m-det','Determinants','WHO and Gulbenkian framework')}</div>
 <h2 class="home2__label">Bedside tools</h2><div class="swipe">${tool('review','15-day IRB','Review timeline for involuntary care')}${tool('capacity','Capacity','Decision-making checklist')}${tool('pocket','Pocket cards','Print or save as PDF')}${tool('screen','Social screen','Screen the social determinants')}${tool('forms','Forms','Directive, representative, supporters')}</div>
 <div id="home-news"></div>
 <div class="card home2__settings"><h3>Practice settings</h3><label class="chk"><input type="checkbox" id="set-rat" ${settings().rationale!==false?'checked':''}><span>Ask for a short rationale (at least 5 words) before showing feedback in the Quiz, Pathways, SDoMH cases and Matching. Options are always shuffled.</span></label><p><button class="btn alt" id="rs" type="button">Reset progress</button></p></div><p class="note">Educational use only. Not legal advice. Check the current IRR and your institution's policies. Cases are fictional.</p></div>`;
@@ -166,14 +166,15 @@ V.innerHTML=`<h1 class="pt">Quiz</h1><p class="mut">Options are shuffled every t
 $("#go").onclick=()=>{const t=$("#tp").value,L=shuffle(D.quiz.map((x,i)=>({...x,i})).filter(x=>only?only.ids.includes(x.i):t==="All"||x.t===t));let n=0,sc=0;
 const show=()=>{if(n>=L.length){$("#qa").innerHTML=`<div class="card"><h3>Score: ${sc}/${L.length}</h3><button class="btn" id="again">Again</button> <button class="btn alt" id="to-wrongs" type="button">Review wrong answers (${Object.keys(S.miss||{}).length})</button></div>`;$("#again").onclick=()=>$("#go").click();$("#to-wrongs").onclick=()=>go("wrongs");return}
 const x=L[n],multi=Array.isArray(x.a),key=new Set(multi?x.a:[x.a]),ord=permute(x.o.length,rnd());let picked=new Set();
-$("#qa").innerHTML=`<div class="card"><div class="tag">${esc(x.t)} &middot; ${n+1}/${L.length}${multi?" &middot; select all that apply":""}</div><div class="bar"><i style="width:${n/L.length*100}%"></i></div><h3 style="margin-top:12px">${esc(x.q)}</h3><div id="qopts" role="group" aria-label="Answer options">${ord.map(i=>`<button type="button" class="opt" data-i="${i}" aria-pressed="false">${esc(x.o[i])}</button>`).join("")}</div>${rationaleHTML("qr","In one or two sentences, why?")}<p><button class="btn" id="qsub" disabled>Submit answer</button></p><div id="fb"></div></div>`;
+$("#qa").innerHTML=`<div class="card"><div class="tag">${esc(x.t)} &middot; ${n+1}/${L.length}${multi?" &middot; select all that apply":""}</div><div class="bar"><i style="width:${n/L.length*100}%"></i></div><h3 style="margin-top:12px">${esc(x.q)}</h3><div id="qv" role="status"></div><div id="qopts" role="group" aria-label="Answer options">${ord.map(i=>`<button type="button" class="opt" data-i="${i}" aria-pressed="false">${esc(x.o[i])}</button>`).join("")}</div>${rationaleHTML("qr","In one or two sentences, why?")}<p><button class="btn" id="qsub" disabled>Submit answer</button></p><div id="fb"></div></div>`;
 const ready=()=>{$("#qsub").disabled=!(picked.size>0&&rationaleOk(($("#qr")||{}).value))};
 document.querySelectorAll("#qopts .opt").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(multi){picked.has(i)?picked.delete(i):picked.add(i)}else picked=new Set([i]);document.querySelectorAll("#qopts .opt").forEach(o=>{const on=picked.has(+o.dataset.i);o.classList.toggle("selected",on);o.setAttribute("aria-pressed",on)});ready()});
 if($("#qr"))$("#qr").oninput=ready;
 $("#qsub").onclick=()=>{const good=picked.size===key.size&&[...picked].every(i=>key.has(i)),hit=[...picked].filter(i=>key.has(i)).length,wrong=picked.size-hit,note=($("#qr")||{}).value||"";
 document.querySelectorAll("#qopts .opt").forEach(o=>{const i=+o.dataset.i;o.disabled=true;if(key.has(i))o.classList.add("ok");else if(picked.has(i))o.classList.add("no")});
 sc+=good;S.quiz[x.i]=good;trackMiss('quiz',x.i,good);if(note.trim())S.quizNotes[x.i]=note.trim();save();$("#qsub").disabled=true;
-$("#fb").innerHTML=`<div class="fb"><b>${good?"Correct.":multi?`Not quite: you selected ${hit} of ${key.size} correct and ${wrong} incorrect.`:"Not quite."}</b> ${esc(x.e)}${note.trim()?`<br><span class="note">Your rationale: ${esc(note.trim())}</span>`:""}</div><p><button class="btn" id="nx">${n+1<L.length?"Next":"Finish"}</button></p>`;$("#nx").onclick=()=>{n++;show()}};
+showWhys($("#qopts"),quizWhys(x),key);showVerdict($("#qv"),good,multi?`Not quite: you selected ${hit} of ${key.size} correct and ${wrong} incorrect.`:"Not quite.");
+$("#fb").innerHTML=`<div class="fb"><b>In short:</b> ${esc(x.e)}${note.trim()?`<br><span class="note">Your rationale: ${esc(note.trim())}</span>`:""}</div><p><button class="btn" id="nx">${n+1<L.length?"Next":"Finish"}</button></p>`;$("#nx").onclick=()=>{n++;show()}};
 };show()};if(only)$("#go").click()}
 
 function cards(){
@@ -566,6 +567,7 @@ function buildSearchIndex(){const out=[];const add=(section,title,body,kind,ref)
  (window.SDOMH_CASES||[]).forEach(x=>{const ds=(window.SDOMH_LEARNING||{})[x.id]||[];ds.forEach((d,i)=>add('SDoMH Interactive Learning · '+x.title,d.prompt,d.options.map(o=>o.label+' '+o.feedback).join(' '),'sdoh-case',x.id));add('SDoMH Intervention Plan',x.title,'Individual family community health service systems structural determinants follow-up outcome measure intervention plan','sdoh-case',x.id)});
  (window.GLOSSARY||[]).forEach(t=>add('Glossary',t.term,`${t.definition} ${(t.tags||[]).join(' ')}`,'glossary',t.term));
  (D.quiz||[]).forEach((x,i)=>add('Quiz',x.q,`${x.t} ${x.o.join(' ')} ${x.e}`,'quiz',i));
+ (window.WHICH_SECTION||[]).forEach(g=>add('Which section?',g.title,g.rows.map(x=>`Sec. ${x[0]} ${x[1]}. ${x[2]} ${x[3]}`).join(' '),'which',g.id));
  (D.cards||[]).forEach((x,i)=>add('Flashcards',x[0],x[1],'cards',i));
  (window.FLASHCARDS?.ra||[]).forEach((x,i)=>add('Flashcards · RA 11036',x[0],x[1],'cards',i));
  (window.FLASHCARDS?.sdoh||[]).forEach((x,i)=>add('Flashcards · SDoMH',x[0],x[1],'cards',i));
@@ -578,7 +580,7 @@ function buildSearchIndex(){const out=[];const add=(section,title,body,kind,ref)
  (D.ref||[]).forEach((x,i)=>add('Act reference map',`Sec. ${x[0]} — ${x[1]}`,x[2],'ref',x[0]));
  return out}
 const searchIndex=buildSearchIndex();
-function openSearchResult(x){if(x.kind==='law'){openActReference(x.ref);return}const dest=({'sdoh-case':'sdohCases',sdoh:'sdoh',glossary:'glossary',quiz:'quiz',cards:'cards',cases:'cases', 'case-step':'cases',lib:'lib',ref:'ref',osce:'osce','sdomh-matching':'sdomhMatch','sdomh-case-planner':'sdomhCasePlanner',ph:'ph',irr:'irr',pocket:'pocket'})[x.kind]||'home';if(x.kind==='sdomh-matching')sdomhMatch.det=x.ref;if(x.kind==='sdomh-case-planner')sdomhCasePlanner.cid=x.ref;go(dest);
+function openSearchResult(x){if(x.kind==='law'){openActReference(x.ref);return}const dest=({'sdoh-case':'sdohCases',sdoh:'sdoh',glossary:'glossary',quiz:'quiz',cards:'cards',cases:'cases', 'case-step':'cases',lib:'lib',ref:'ref',osce:'osce','sdomh-matching':'sdomhMatch','sdomh-case-planner':'sdomhCasePlanner',ph:'ph',irr:'irr',pocket:'pocket'})[x.kind]||'home';if(x.kind==='which'){whichSection.open={mode:'compare',g:x.ref};go('which');return}if(x.kind==='sdomh-matching')sdomhMatch.det=x.ref;if(x.kind==='sdomh-case-planner')sdomhCasePlanner.cid=x.ref;go(dest);
  if(x.kind==='sdoh-case'){renderSDoMHCase(x.ref)}
  else if(x.kind==='sdoh'){const el=$(`#sdoh-item-${x.ref}`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('act-target-highlight')}}
  else if(x.kind==='glossary'){const q=$('#gq');if(q){q.value=x.ref;q.dispatchEvent(new Event('input'));}}
@@ -590,7 +592,7 @@ function openSearchResult(x){if(x.kind==='law'){openActReference(x.ref);return}c
  else if(x.kind==='lib'){const q=$('#fq');if(q){q.value=String(x.title).replace(/^Interventions\s*[·-]?\s*/,'');q.dispatchEvent(new Event('input'));const d=V.querySelector('#ll details');if(d)d.open=true}}
  else if(x.kind==='cases'){const b=V.querySelector(`[data-c="${x.ref}"]`);if(b)b.click()}
  else if(x.kind==='case-step'){const [ci,si]=String(x.ref).split(':').map(Number);runCase(ci,si)}
- else if(x.kind==='quiz'){const item=D.quiz[+x.ref];if(item){V.innerHTML=`<h1 class="pt">Quiz · selected question</h1><div class="card"><h3>${esc(item.q)}</h3>${item.o.map((opt,i)=>`<button class="opt" data-qopt="${i}">${esc(opt)}</button>`).join('')}<div id="qsearch-feedback"></div><p><button class="btn alt" id="back-quiz">Open full quiz</button></p></div>`;V.querySelectorAll('[data-qopt]').forEach(b=>b.onclick=()=>{const chosen=+b.dataset.qopt;V.querySelectorAll('[data-qopt]').forEach(z=>z.disabled=true);b.classList.add((Array.isArray(item.a)?item.a.includes(chosen):chosen===item.a)?'ok':'no');$('#qsearch-feedback').innerHTML=`<div class="fb">${esc(item.e||'Review the explanation in the quiz.')}</div>`});$('#back-quiz').onclick=()=>go('quiz')}}
+ else if(x.kind==='quiz'){const item=D.quiz[+x.ref];if(item){V.innerHTML=`<h1 class="pt">Quiz · selected question</h1><div class="card"><h3>${esc(item.q)}</h3>${item.o.map((opt,i)=>`<button class="opt" data-qopt="${i}">${esc(opt)}</button>`).join('')}<div id="qsearch-feedback"></div><p><button class="btn alt" id="back-quiz">Open full quiz</button></p></div>`;V.querySelectorAll('[data-qopt]').forEach(b=>b.onclick=()=>{const chosen=+b.dataset.qopt;V.querySelectorAll('[data-qopt]').forEach(z=>z.disabled=true);b.classList.add((Array.isArray(item.a)?item.a.includes(chosen):chosen===item.a)?'ok':'no');{const wy=quizWhys(item);showWhys(b.parentElement,wy,new Set(Array.isArray(item.a)?item.a:[item.a]),'qopt')}$('#qsearch-feedback').innerHTML=`<div class="fb">${esc(item.e||'Review the explanation in the quiz.')}</div>`});$('#back-quiz').onclick=()=>go('quiz')}}
  else if(x.kind==='cards'){const deck=(window.FLASHCARDS?.ra||[]).some(c=>c[0]===x.title)?'ra':'sdoh';const c=(window.FLASHCARDS?.[deck]||[]).find(z=>z[0]===x.title)||(D.cards||[]).find(z=>z[0]===x.title);if(c){V.innerHTML=`<h1 class="pt">Flashcard · selected item</h1><div class="card"><h3>${esc(c[0])}</h3><details open><summary>Answer</summary><p>${esc(c[1])}</p></details><button class="btn" id="open-all-cards">Open flashcard decks</button></div>`;$('#open-all-cards').onclick=()=>go('cards')}}
 }
 
@@ -803,6 +805,95 @@ function facultyTab(){S.customStations=S.customStations||[];let editing=null;
 
 
 // ---------- Wrong-answer review ----------
+/* ===== Reasons for every option, "Which section?" and the daily mix (36.0.0) ===== */
+function quizWhys(q){const m=(window.QUIZ_WHY||[]).find(w=>q.q.startsWith(w[0]));return m&&m[1].length===q.o.length?m[1]:null}
+/* Put the reason under each option once it has been answered. key = Set of correct option indexes. */
+function showWhys(box,whys,key,attr){if(!box||!whys)return;box.querySelectorAll('.opt').forEach(o=>{const i=+o.dataset[attr||'i'],ok=key.has(i);if(!whys[i])return;
+ const p=document.createElement('p');p.className='opt-why '+(ok?'opt-why--ok':'opt-why--no');p.innerHTML=`<b>${ok?'\u2713 Answer.':'\u2715 Not this one.'}</b> ${esc(whys[i])}`;o.insertAdjacentElement('afterend',p)})}
+function showVerdict(el,good,text){if(!el)return;el.className='verdict '+(good?'verdict--ok':'verdict--no');el.textContent=good?'Correct.':(text||'Not quite.');
+ const y=el.getBoundingClientRect().top;if(y<70||y>window.innerHeight*.6)window.scrollBy({top:y-130,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+const whichRow=(g,ref)=>g.rows.findIndex(r=>r[0]===ref);
+function whichFind(id){for(const g of window.WHICH_SECTION||[]){const it=g.items.find(x=>x[0]===id);if(it)return{g,it}}return null}
+function whichItem(id,hide){const f=whichFind(id);if(!f)return null;const {g,it}=f;
+ return{k:'which:'+id,kind:'which',src:'Which section?',tag:'Which section? \u00b7 '+g.title,context:'',prompt:it[1],opts:g.rows.map((r,i)=>({label:hide?`Sec. ${r[0]}`:`Sec. ${r[0]} \u00b7 ${r[1]}`,idx:i})),key:[whichRow(g,it[2])],multi:false,anyOf:false,explain:'',keepOrder:true,whys:g.rows.map(r=>(hide?r[1]+'. ':'')+r[2])}}
+/* Save an answer the same way wherever the question is asked. */
+function recordItem(k,good){const [kind,...rest]=k.split(':'),id=rest.join(':');if(kind==='quiz')S.quiz[id]=good;if(kind==='which')S.which[id]=good;trackMiss(kind,id,good)}
+/* One question in box W. o = {tag, pct, instant (one tap answers), last, done(good), next()} */
+function askItem(W,x,o){const ord=x.keepOrder?x.opts.map((_,i)=>i):permute(x.opts.length,rnd()),keyset=new Set(x.key);let picked=new Set();
+ W.innerHTML=`<div class="card"><div class="tag no-act-link">${esc(o.tag)}${x.multi?' &middot; select all that apply':''}</div><div class="bar" aria-hidden="true"><i style="width:${o.pct}%"></i></div>${x.context?`<p class="mut" style="margin-top:10px">${esc(x.context)}</p>`:''}<h3 style="margin-top:12px">${esc(x.prompt)}</h3><div id="ai-v" role="status"></div><div id="ai-opts" role="group" aria-label="Answer options">${ord.map(i=>`<button type="button" class="opt" data-i="${i}"${o.instant?'':' aria-pressed="false"'}>${esc(x.opts[i].label)}</button>`).join('')}</div>${o.instant?'':'<p id="ai-subrow"><button class="btn" id="ai-sub" type="button" disabled>Submit answer</button></p>'}<div id="ai-fb"></div></div>`;
+ const box=$('#ai-opts'),opts=[...box.querySelectorAll('.opt')];
+ const answer=()=>{const good=x.multi?picked.size===keyset.size&&[...picked].every(i=>keyset.has(i)):[...picked].some(i=>keyset.has(i));
+  opts.forEach(b=>{const i=+b.dataset.i;b.disabled=true;if(keyset.has(i))b.classList.add('ok');else if(picked.has(i))b.classList.add('no')});
+  const sub=$('#ai-subrow');if(sub)sub.remove();
+  recordItem(x.k,good);if(o.done)o.done(good);
+  showWhys(box,x.whys||x.opts.map(z=>z.why||''),keyset);
+  $('#ai-fb').innerHTML=`${x.explain?`<div class="fb"><b>In short:</b> ${esc(x.explain)}</div>`:''}<p><button class="btn" id="ai-next" type="button">${o.last?'Finish':'Next'}</button></p>`;
+  $('#ai-next').onclick=o.next;$('#ai-next').focus({preventScroll:true});showVerdict($('#ai-v'),good)};
+ opts.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(o.instant){picked=new Set([i]);answer();return}
+  if(x.multi){picked.has(i)?picked.delete(i):picked.add(i)}else picked=new Set([i]);
+  opts.forEach(z=>{const on=picked.has(+z.dataset.i);z.classList.toggle('selected',on);z.setAttribute('aria-pressed',on)});$('#ai-sub').disabled=!picked.size});
+ if(!o.instant)$('#ai-sub').onclick=answer}
+
+function whichSection(){const G=window.WHICH_SECTION||[],op=whichSection.open||{};whichSection.open=null;let mode=op.mode||'drill';
+ const all=G.flatMap(g=>g.items.map(x=>x[0])),hide=()=>!!settings().whichHide;
+ V.innerHTML=`<h1 class="pt">Which section?</h1><p class="mut">Some provisions of the Act are easy to mix up. Read a situation and pick the section that fits it, or compare the look-alikes side by side.</p>
+ <p class="wh-modes" role="group" aria-label="Choose a view"><button type="button" class="btn" data-wm="drill">Drill</button> <button type="button" class="btn alt" data-wm="compare">Compare</button></p><div id="wh"></div>`;
+ const W=$('#wh');
+ const mark=()=>V.querySelectorAll('[data-wm]').forEach(b=>{const on=b.dataset.wm===mode;b.classList.toggle('alt',!on);b.setAttribute('aria-pressed',on)});
+ const right=ids=>ids.filter(id=>S.which[id]&&!(S.miss||{})['which:'+id]).length;
+ const menu=()=>{mark();if(mode==='compare'){compare();return}
+  W.innerHTML=`<div class="card"><h3>Mixed drill</h3><p>Ten situations from all ${G.length} groups, starting with the ones you have not got right yet. ${right(all)} of ${all.length} known.</p><p><button type="button" class="btn" id="wh-mix">Start ten</button></p><label class="chk"><input type="checkbox" id="wh-hide" ${hide()?'checked':''}><span>Harder: show section numbers only, without their titles</span></label></div>
+  <h2 class="mm__ch">One group at a time</h2><div class="wh-groups">${G.map(g=>{const ids=g.items.map(x=>x[0]);return `<button type="button" class="prac__link" data-wg="${g.id}"><b>${esc(g.title)}</b><span class="note">Secs. ${esc(g.rows.map(r=>r[0]).join(', '))}</span><span class="note">${right(ids)} of ${ids.length} known</span></button>`}).join('')}</div>`;
+  $('#wh-hide').onchange=e=>{settings().whichHide=e.target.checked;save()};
+  $('#wh-mix').onclick=()=>{const un=shuffle(all.filter(id=>!right([id]))),ok=shuffle(all.filter(id=>right([id])));drill(shuffle([...un,...ok].slice(0,10)),null)};
+  W.querySelectorAll('[data-wg]').forEach(b=>b.onclick=()=>group(b.dataset.wg))};
+ const group=gid=>{const g=G.find(x=>x.id===gid);if(g)drill(shuffle(g.items.map(x=>x[0])),g)};
+ const drill=(ids,g)=>{let n=0,sc=0;const missed=[];
+  const show=()=>{if(n>=ids.length){const gs=[...new Set(missed.map(id=>whichFind(id).g))];
+    W.innerHTML=`<div class="card"><h3>${sc} of ${ids.length} correct</h3>${missed.length?`<p>To look at again:</p><ul>${missed.map(id=>{const f=whichFind(id);return `<li>${esc(f.it[1])} <b>Sec. ${esc(f.it[2])}</b></li>`}).join('')}</ul>`:'<p>All correct.</p>'}<p class="prac__row">${gs.slice(0,3).map(x=>`<button type="button" class="btn alt" data-wc="${x.id}">Compare: ${esc(x.title)}</button>`).join('')}<button type="button" class="btn" id="wh-again">${g?'Again':'Another ten'}</button><button type="button" class="btn alt" id="wh-back">All groups</button></p></div>`;
+    W.querySelectorAll('[data-wc]').forEach(b=>b.onclick=()=>{mode='compare';mark();compare(b.dataset.wc)});
+    $('#wh-back').onclick=menu;$('#wh-again').onclick=()=>{if(g)group(g.id);else{menu();$('#wh-mix').click()}};return}
+   const x=whichItem(ids[n],hide()),f=whichFind(ids[n]);
+   askItem(W,x,{tag:`${f.g.title} \u00b7 ${n+1}/${ids.length}`,pct:n/ids.length*100,instant:true,last:n+1>=ids.length,done:good=>{if(good)sc++;else missed.push(ids[n])},next:()=>{n++;show();toTop()}})};
+  show();toTop()};
+ const toTop=()=>{if(V.getBoundingClientRect().top<0)window.scrollTo(0,0)};
+ const compare=gid=>{W.innerHTML=`<p class="mut">Tap a group to open its table. Tap a section number to read it in the Act.</p>${G.map(g=>`<details class="card wh-cmp" id="wh-${g.id}"${g.id===gid?' open':''}><summary><b>${esc(g.title)}</b> <span class="note">Secs. ${esc(g.rows.map(r=>r[0]).join(', '))}</span></summary><table class="wh-table"><thead><tr><th scope="col">Section</th><th scope="col">What it says</th><th scope="col">Tell it apart</th></tr></thead><tbody>${g.rows.map(r=>`<tr><th scope="row">Sec. ${esc(r[0])}<span class="wh-name">${esc(r[1])}</span></th><td>${esc(r[2])}</td><td class="wh-tell">${esc(r[3])}</td></tr>`).join('')}</tbody></table><p><button type="button" class="btn" data-wd="${g.id}">Drill this group (${g.items.length})</button></p></details>`).join('')}`;
+  W.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{mode='drill';mark();group(b.dataset.wd)});
+  if(gid){const d=$('#wh-'+gid);if(d)d.scrollIntoView({block:'start'})}};
+ V.querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>{mode=b.dataset.wm;menu()});
+ if(op.g&&mode==='compare'){mark();compare(op.g)}else menu()}
+
+/* Daily mix: about five minutes. S.daily = {day, items:['card:r3','quiz:7','which:w1',...], res:[true,false,...]}. Rebuilt each day; answers count everywhere else too. */
+const cardById=id=>allCards().find(x=>x.id===id);
+const mixValid=k=>{k=String(k);return k.startsWith('card:')?!!cardById(k.slice(5)):!!missItem(k)};
+function dailyState(){const d=S.daily||{};if(d.day!==today()||!Array.isArray(d.items)||!d.items.length||!d.items.every(mixValid))return{done:0,total:0,good:0,finished:false,fresh:true};
+ const res=Array.isArray(d.res)?d.res.slice(0,d.items.length):[];return{done:res.length,total:d.items.length,good:res.filter(Boolean).length,finished:res.length>=d.items.length,fresh:false}}
+function buildMix(){const skip=new Set(S.daily&&S.daily.day===today()&&Array.isArray(S.daily.items)?S.daily.items:[]),out=[];
+ const add=(pool,n)=>{for(const k of pool){if(n<=0)break;if(out.includes(k)||!mixValid(k))continue;out.push(k);n--}return n};
+ const fresh=a=>[...a.filter(k=>!skip.has(k)),...a.filter(k=>skip.has(k))];   // a second mix on the same day starts with items not used yet
+ const due=shuffle(srDue()).map(x=>'card:'+x.id),newCards=shuffle(allCards().filter(x=>!S.srs[x.id])).map(x=>'card:'+x.id),later=shuffle(allCards().filter(x=>S.srs[x.id]&&S.srs[x.id].due>today())).map(x=>'card:'+x.id);
+ add([...fresh(due),...fresh(newCards),...later],4);
+ add(fresh(shuffle(Object.keys(S.miss||{}))),2);
+ const qs=(D.quiz||[]).map((q,i)=>i),qk=a=>shuffle(a).map(i=>'quiz:'+i);
+ add(fresh([...qk(qs.filter(i=>S.quiz[i]==null)),...qk(qs.filter(i=>S.quiz[i]===false)),...qk(qs.filter(i=>S.quiz[i]))]),2);
+ const wh=(window.WHICH_SECTION||[]).flatMap(g=>g.items.map(x=>x[0])),wk=a=>shuffle(a).map(i=>'which:'+i);
+ add(fresh([...wk(wh.filter(i=>S.which[i]==null)),...wk(wh.filter(i=>S.which[i]===false)),...wk(wh.filter(i=>S.which[i]))]),10-out.length);
+ S.daily={day:today(),items:shuffle(out),res:[]};save()}
+function daily(){if(dailyState().fresh)buildMix();const d=S.daily;if(!Array.isArray(d.res))d.res=[];
+ V.innerHTML=`<h1 class="pt">Five-minute mix</h1><p class="mut">Ten items a day: flashcards that are due or new, questions you missed, and quiz and section questions you have not answered yet. You can stop and come back today.</p><div id="dm"></div>`;
+ const W=$('#dm'),toTop=()=>{if(V.getBoundingClientRect().top<0)window.scrollTo(0,0)};
+ const mark=(k,good)=>{if(S.daily!==d)return;d.res.push(good);save()};
+ const show=()=>{const n=d.res.length,N=d.items.length;if(n>=N){end();return}const k=d.items[n],tag=`${n+1} of ${N}`,pct=n/N*100,last=n+1>=N;
+  if(k.startsWith('card:')){const x=cardById(k.slice(5));
+   W.innerHTML=`<div class="card"><div class="tag no-act-link">Flashcard &middot; ${tag}</div><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div><h3 style="margin-top:14px">${esc(x.c[0])}</h3><p id="dm-hint" class="note">Say the answer to yourself first.</p><p><button type="button" class="btn" id="dm-rev">Reveal answer</button></p><div id="dm-ans" tabindex="-1" hidden><div class="fb">${esc(x.c[1])}</div><p class="flashcard-controls"><button type="button" class="btn" id="dm-got">\u2713 Got it</button><button type="button" class="btn alt" id="dm-miss">\u21bb Missed</button></p></div></div>`;
+   $('#dm-rev').onclick=()=>{$('#dm-rev').parentElement.hidden=true;$('#dm-hint').hidden=true;$('#dm-ans').hidden=false;$('#dm-ans').focus({preventScroll:true})};
+   const ans=good=>{srMark(x.id,good);mark(k,good);show();toTop()};$('#dm-got').onclick=()=>ans(true);$('#dm-miss').onclick=()=>ans(false);return}
+  const x=missItem(k);askItem(W,x,{tag:`${x.tag} \u00b7 ${tag}`,pct,last,done:good=>mark(k,good),next:()=>{show();toTop()}})};
+ const end=()=>{const bad=d.items.filter((k,i)=>!d.res[i]),line=k=>{if(k.startsWith('card:')){const c=cardById(k.slice(5)).c;return`<li><b>${esc(c[0])}</b><br>${esc(c[1])}</li>`}const x=missItem(k);return`<li><b>${esc(x.prompt)}</b><br>${x.key.length>1&&x.anyOf?'Strong answers':'Answer'}: ${esc(x.key.map(i=>x.opts[i].label).join('; '))}</li>`};
+  W.innerHTML=`<div class="card"><h3>${d.res.filter(Boolean).length} of ${d.items.length} today</h3>${bad.length?`<p>Missed today:</p><ul class="dm-missed">${bad.map(line).join('')}</ul><p class="note">Missed questions are in Wrong answers. Missed flashcards stay in today\u2019s review.</p>`:'<p>All correct. New items tomorrow.</p>'}<p class="prac__row"><button type="button" class="btn" id="dm-more">Another mix</button><button type="button" class="btn alt" id="dm-map">Mastery map</button></p></div>`;
+  $('#dm-more').onclick=()=>{buildMix();daily();toTop()};$('#dm-map').onclick=()=>go('mastery')};
+ show()}
+
 const VIOL_OPTS=["Sec. 44(a): no informed consent","Sec. 44(b): confidentiality breach","Sec. 44(c): discrimination","Sec. 44(d): inhumane or unscientific treatment","Rights breach not listed in Sec. 44","No violation"];
 function trackMiss(kind,id,good){S.miss=S.miss||{};const k=kind+':'+id;
  if(!good)S.miss[k]={streak:0,at:Date.now()};
@@ -810,7 +901,8 @@ function trackMiss(kind,id,good){S.miss=S.miss||{};const k=kind+':'+id;
  save()}
 function missItem(k){const [kind,...rest]=String(k).split(':'),id=rest.join(':');
  if(kind==='quiz'){const q=D.quiz[+id];if(!q)return null;const multi=Array.isArray(q.a),key=multi?q.a:[q.a];
-  return{k,kind,src:'Quiz',tag:'Quiz · '+q.t,context:'',prompt:q.q,opts:q.o.map((l,i)=>({label:l,idx:i})),key,multi,anyOf:false,explain:q.e}}
+  return{k,kind,src:'Quiz',tag:'Quiz · '+q.t,context:'',prompt:q.q,opts:q.o.map((l,i)=>({label:l,idx:i})),key,multi,anyOf:false,explain:q.e,whys:quizWhys(q)}}
+ if(kind==='which')return whichItem(id);
  if(kind==='viol'){const v=(window.VIOL||[])[+id];if(!v)return null;
   return{k,kind,src:'Spot the violation',tag:'Spot the violation',context:'',prompt:v[0],opts:VIOL_OPTS.map((l,i)=>({label:l,idx:i,ordered:true})),key:[v[1]],multi:false,anyOf:false,explain:v[2],keepOrder:true}}
  if(kind==='path'){const [pid,ni]=[rest[0],+rest[1]];const c=(window.MHA_PATHWAYS||[]).find(x=>x.id===pid),node=c&&c.nodes[ni];if(!node)return null;
@@ -824,7 +916,7 @@ function wrongs(){S.miss=S.miss||{};
  if(orphans.length){orphans.forEach(k=>delete S.miss[k]);save()}
  const groups={};items.forEach(x=>{(groups[x.src]=groups[x.src]||[]).push(x)});
  const ans=x=>x.key.map(i=>x.opts[i].label).join(' | ');
- V.innerHTML=`<h1 class="pt">Wrong answers</h1><p class="mut">Questions and decisions you miss in the Quiz, Spot the violation, Act pathways and SDoMH cases collect here. Answer an item correctly twice (here or in the original activity) and it leaves the list. Missed flashcards keep their own deck in the Flashcards tab.</p>
+ V.innerHTML=`<h1 class="pt">Wrong answers</h1><p class="mut">Questions and decisions you miss in the Quiz, Which section?, Spot the violation, Act pathways and SDoMH cases collect here. Answer an item correctly twice (here or in the original activity) and it leaves the list. Missed flashcards keep their own deck in the Flashcards tab.</p>
  <div class="grid" id="wr-counts"><div class="card"><div class="stat">${items.length}</div>to review</div>${Object.keys(groups).map(g=>`<div class="card"><div class="stat">${groups[g].length}</div>${esc(g)}</div>`).join('')}</div><div id="wv"></div>`;
  const W=$('#wv');
  const list=()=>{W.innerHTML=!items.length?`<div class="card"><h3>Nothing to review</h3><p>Items you miss will appear here. Keep practicing in the Quiz, the violation scenarios, the pathways and the SDoMH cases.</p></div>`:
@@ -837,14 +929,15 @@ function wrongs(){S.miss=S.miss||{};
  const session=limit=>{const counts=$('#wr-counts');if(counts)counts.hidden=true;const q=shuffle(items).slice(0,limit||items.length);let n=0,sc=0,cleared=0;
   const show=()=>{if(n>=q.length){W.innerHTML=`<div class="card"><h3>Review score ${sc}/${q.length}</h3><p>${cleared} item(s) cleared from the list. ${Object.keys(S.miss).length} still to review.</p><button class="btn" id="wr-back" type="button">Back to the list</button></div>`;$('#wr-back').onclick=wrongs;return}
    const x=q[n],ord=x.keepOrder?x.opts.map((_,i)=>i):permute(x.opts.length,rnd());let picked=new Set();
-   W.innerHTML=`<div class="card"><div class="tag">${esc(x.tag)} &middot; ${n+1}/${q.length}${x.multi?' &middot; select all that apply':''}</div><div class="bar" aria-hidden="true"><i style="width:${n/q.length*100}%"></i></div>${x.context?`<p class="mut" style="margin-top:10px">${esc(x.context)}</p>`:''}<h3 style="margin-top:10px">${esc(x.prompt)}</h3><div id="wr-opts" role="group" aria-label="Answer options">${ord.map(i=>`<button type="button" class="opt" data-i="${i}" aria-pressed="false">${esc(x.opts[i].label)}</button>`).join('')}</div><p><button class="btn" id="wr-sub" type="button" disabled>Submit answer</button></p><div id="wr-fb" aria-live="polite"></div></div>`;
+   W.innerHTML=`<div class="card"><div class="tag">${esc(x.tag)} &middot; ${n+1}/${q.length}${x.multi?' &middot; select all that apply':''}</div><div class="bar" aria-hidden="true"><i style="width:${n/q.length*100}%"></i></div>${x.context?`<p class="mut" style="margin-top:10px">${esc(x.context)}</p>`:''}<h3 style="margin-top:10px">${esc(x.prompt)}</h3><div id="wr-v" role="status"></div><div id="wr-opts" role="group" aria-label="Answer options">${ord.map(i=>`<button type="button" class="opt" data-i="${i}" aria-pressed="false">${esc(x.opts[i].label)}</button>`).join('')}</div><p><button class="btn" id="wr-sub" type="button" disabled>Submit answer</button></p><div id="wr-fb" aria-live="polite"></div></div>`;
    W.querySelectorAll('#wr-opts .opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(x.multi){picked.has(i)?picked.delete(i):picked.add(i)}else picked=new Set([i]);W.querySelectorAll('#wr-opts .opt').forEach(o=>{const on=picked.has(+o.dataset.i);o.classList.toggle('selected',on);o.setAttribute('aria-pressed',on)});$('#wr-sub').disabled=!picked.size});
    $('#wr-sub').onclick=()=>{const keyset=new Set(x.key),good=x.multi?(picked.size===keyset.size&&[...picked].every(i=>keyset.has(i))):[...picked].some(i=>keyset.has(i));
     W.querySelectorAll('#wr-opts .opt').forEach(o=>{const i=+o.dataset.i;o.disabled=true;if(keyset.has(i))o.classList.add('ok');else if(picked.has(i))o.classList.add('no')});$('#wr-sub').disabled=true;
     const [kind,...rest]=x.k.split(':');trackMiss(kind,rest.join(':'),good);if(!S.miss[x.k])cleared++;if(good)sc++;
     const chosen=[...picked].map(i=>x.opts[i]).filter(Boolean),why=chosen.map(o=>o.why).filter(Boolean)[0],right=x.opts[x.key[0]];
-    $('#wr-fb').innerHTML=`<div class="fb"><b>${good?'Correct.':'Not quite.'}</b> ${x.explain?esc(x.explain):''}${why?` ${esc(why)}`:''}${!good&&!x.explain&&right&&right.why?`<br><b>Better choice:</b> ${esc(right.label)} ${esc(right.why)}`:''}${S.miss[x.k]?`<br><span class="note">Correct in a row: ${S.miss[x.k].streak||0} of 2</span>`:'<br><span class="note">Cleared from the list.</span>'}</div><p><button class="btn" id="wr-next" type="button">${n+1<q.length?'Next':'Finish'}</button></p>`;
-    $('#wr-next').onclick=()=>{n++;show()};$('#wr-next').focus()};};
+    if(x.whys){showWhys($('#wr-opts'),x.whys,keyset);showVerdict($('#wr-v'),good)}
+    $('#wr-fb').innerHTML=`<div class="fb"><b>${x.whys?'In short:':good?'Correct.':'Not quite.'}</b> ${x.explain?esc(x.explain):''}${why?` ${esc(why)}`:''}${!good&&!x.explain&&right&&right.why?`<br><b>Better choice:</b> ${esc(right.label)} ${esc(right.why)}`:''}${S.miss[x.k]?`<br><span class="note">Correct in a row: ${S.miss[x.k].streak||0} of 2</span>`:'<br><span class="note">Cleared from the list.</span>'}</div><p><button class="btn" id="wr-next" type="button">${n+1<q.length?'Next':'Finish'}</button></p>`;
+    $('#wr-next').onclick=()=>{n++;show()};$('#wr-next').focus({preventScroll:!!x.whys})};};
   show()};
  list()}
 

@@ -99,6 +99,7 @@
     chevron: '<path d="M9 5l7 7-7 7"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.400l1.4-1.4M17 7l1.4-1.4"/>',
     section: '<path d="M15 7.5a3 3 0 0 0-6 0c0 3 6 2.5 6 5.5a3 3 0 0 1-3 3M9 16.5a3 3 0 0 0 6 0M12 13a3 3 0 0 1-3-3"/>',
     az: '<path d="M3 17l3.5-9 3.5 9M4.2 14h4.6M14 8h6l-6 9h6"/>',
     layers: '<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
@@ -136,7 +137,7 @@
      tkey:'nav.x' (label comes from data/strings.js). The "Other apps" group is added after these from window.APP_LINKS. ===== */
   var MH = window.MH || { tabs: {}, navGroups: [], names: {}, searchIndex: [] };
   var ICON_OF = { law: 'book', irr: 'section', glossary: 'az', sdoh: 'layers', ph: 'chart', sdohCases: 'folder', disclose: 'lock', sec13: 'shield', forms: 'doc', viol: 'flag', audit: 'check', rights: 'heart',
-    ex: 'pencil', lib: 'bulb', mhaPathways: 'branch', sdomhMatch: 'swap', sdomhCasePlanner: 'plan', comm: 'users', mastery: 'chart', quiz: 'quiz', wrongs: 'retry', cards: 'cards', cases: 'case', osce: 'timer', capacity: 'scale',
+    ex: 'pencil', lib: 'bulb', mhaPathways: 'branch', sdomhMatch: 'swap', sdomhCasePlanner: 'plan', comm: 'users', mastery: 'chart', daily: 'sun', which: 'section', quiz: 'quiz', wrongs: 'retry', cards: 'cards', cases: 'case', osce: 'timer', capacity: 'scale',
     review: 'calendar', screen: 'clip', ref: 'map', pocket: 'idcard', educators: 'cap', faculty: 'edit' };
   var NAV = [{ label: 'Home', tkey: 'nav.home', href: '#/', icon: 'home', group: 'Start', tile: false }];
   MH.navGroups.forEach(function (g) {
@@ -154,7 +155,7 @@
   /* ===== Search index: fill with {title, text, href, kind}. Rebuild it from your own data if you like.
      The shell's own entries (What's new, About) are added by shellIndex() so they follow the language. ===== */
   var HIT_DEST = { law: 'law', 'sdoh-case': 'sdohCases', sdoh: 'sdoh', glossary: 'glossary', quiz: 'quiz', cards: 'cards', cases: 'cases', 'case-step': 'cases', lib: 'lib', ref: 'ref', osce: 'osce',
-    'sdomh-matching': 'sdomhMatch', 'sdomh-case-planner': 'sdomhCasePlanner', ph: 'ph', irr: 'irr', pocket: 'pocket' };
+    'sdomh-matching': 'sdomhMatch', 'sdomh-case-planner': 'sdomhCasePlanner', ph: 'ph', irr: 'irr', pocket: 'pocket', which: 'which' };
   var SEARCH_INDEX = (MH.searchIndex || []).map(function (x, i) {
     return { title: x.title, text: String(x.body || '').replace(/\s+/g, ' '), kind: String(x.section || '').split(' · ')[0], href: '#/' + (HIT_DEST[x.kind] || ''), hit: x, id: i };
   });

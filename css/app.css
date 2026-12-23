@@ -590,3 +590,26 @@ label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bott
 .mm__s{font:600 .8rem/1.2 var(--sans);color:var(--ink-2);white-space:nowrap}
 .mm__c{font-size:.8rem;color:var(--ink-3)}
 .mm__detail{margin-top:10px}
+/* ---------- 36.0.0: reasons under options, Which section?, daily mix ---------- */
+.opt-why{margin:-2px 0 12px;padding:6px 12px 2px 14px;border-left:3px solid var(--rule);font-size:.92rem;line-height:1.45;color:var(--ink-2)}
+.opt-why--ok{border-left-color:var(--good)} .opt-why--ok b{color:var(--good)}
+.opt-why--no b{color:var(--ink-3)}
+.verdict{margin:10px 0 4px;font:700 1.05rem/1.35 var(--sans)}
+.verdict--ok{color:var(--good)} .verdict--no{color:var(--bad)}
+.wh-modes{display:flex;gap:8px}
+.wh-groups{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.wh-groups .prac__link{display:flex;flex-direction:column;gap:3px;border-radius:14px;padding:12px 14px}
+.wh-cmp summary{cursor:pointer;min-height:32px}
+.wh-name{display:block;font-weight:500;font-size:.86rem;color:var(--ink-3)}
+#view .wh-table th[scope=row]{text-align:left;vertical-align:top;width:27%}
+#view .wh-table td{vertical-align:top}
+#view .wh-table .wh-tell{font-weight:600}
+.dm-missed li{margin:0 0 12px}
+@media (max-width:720px){
+  #view .wh-table,#view .wh-table tbody,#view .wh-table tr,#view .wh-table th[scope=row],#view .wh-table td{display:block;width:auto;border:0}
+  #view .wh-table thead{display:none}
+  #view .wh-table tr{padding:12px 0;border-top:1px solid var(--rule)}
+  #view .wh-table th[scope=row],#view .wh-table td{padding:2px 0;background:none}
+  #view .wh-table .wh-tell{color:var(--accent)}
+}
+.opt.selected.no{border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)} .opt.selected.ok{border-color:var(--good);box-shadow:inset 0 0 0 2px var(--good)}

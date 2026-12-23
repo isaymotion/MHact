@@ -3,7 +3,7 @@ window.APP_META = {
   name: 'MH Act & SDoMH Trainer',
   short: 'MH Act',
   tagline: 'RA 11036 · Social determinants of mental health',
-  version: '35.2.0',
+  version: '36.0.0',
   repo: 'MHact',
   attribution: 'App created by Isabella Navarro, MD. Latest version December 2026. isaymotion@gmail.com'
 };
