@@ -1,7 +1,7 @@
 /* Offline support: network first, cached copy when offline. Bump VERSION on every publish.
    Cache names MUST start with this app's PREFIX: all isaymotion apps share one origin and one cache storage. */
 const PREFIX = 'mh-trainer-';
-const VERSION = PREFIX + '36.0.0';
+const VERSION = PREFIX + '37.0.0';
 const CORE = ['./', './index.html', './css/app.css', './js/app.js', './js/modules.js', './js/skins.js', './js/offline.js', './offline-files.json', './data/app-meta.js', './data/data.js', './data/educators.js', './data/flashcards.js', './data/glossary.js', './data/hospital.js', './data/interventions.js', './data/irr.js', './data/law.js', './data/mha-pathways.js', './data/osce.js', './data/phdata.js', './data/pocket.js', './data/practice.js', './data/quiz-why.js', './data/which-section.js', './data/scoring-content.js', './data/sdoh.js', './data/sdomh-cases.js', './data/sdomh-learning.js', './data/sdomh-matching.js', './data/sdomh-osce.js', './data/strings.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 self.addEventListener('install', (event) => {
   // add() one by one so a missing file cannot make the whole install fail

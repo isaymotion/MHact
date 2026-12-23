@@ -137,7 +137,7 @@
      tkey:'nav.x' (label comes from data/strings.js). The "Other apps" group is added after these from window.APP_LINKS. ===== */
   var MH = window.MH || { tabs: {}, navGroups: [], names: {}, searchIndex: [] };
   var ICON_OF = { law: 'book', irr: 'section', glossary: 'az', sdoh: 'layers', ph: 'chart', sdohCases: 'folder', disclose: 'lock', sec13: 'shield', forms: 'doc', viol: 'flag', audit: 'check', rights: 'heart',
-    ex: 'pencil', lib: 'bulb', mhaPathways: 'branch', sdomhMatch: 'swap', sdomhCasePlanner: 'plan', comm: 'users', mastery: 'chart', daily: 'sun', which: 'section', quiz: 'quiz', wrongs: 'retry', cards: 'cards', cases: 'case', osce: 'timer', capacity: 'scale',
+    ex: 'pencil', lib: 'bulb', mhaPathways: 'branch', sdomhMatch: 'swap', sdomhCasePlanner: 'plan', comm: 'users', mastery: 'chart', daily: 'sun', exam: 'clock', which: 'section', quiz: 'quiz', wrongs: 'retry', cards: 'cards', cases: 'case', osce: 'timer', capacity: 'scale',
     review: 'calendar', screen: 'clip', ref: 'map', pocket: 'idcard', educators: 'cap', faculty: 'edit' };
   var NAV = [{ label: 'Home', tkey: 'nav.home', href: '#/', icon: 'home', group: 'Start', tile: false }];
   MH.navGroups.forEach(function (g) {

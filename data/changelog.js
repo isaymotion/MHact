@@ -3,6 +3,18 @@
    Add an entry for every release, then bump APP_META.version, VERSION in sw.js, and "Latest version" in the footer / README. */
 window.APP_CHANGELOG = [
   {
+    version: '37.0.0',
+    date: '2026-12-24',
+    title: 'Exam mode, confidence rating, OSCE scores that save',
+    summary: 'You can now sit a timed paper, say how sure you are before you see an answer, and follow your OSCE scores over time.',
+    items: [
+      { type: 'feature', text: 'Exam mode: a timed paper of 10, 20 or 40 questions with no feedback until you finish. The results show your score by section, weakest first, with practice for the sections you missed. Your last 20 exams are kept.', href: '#/exam' },
+      { type: 'feature', text: 'How sure are you? The Quiz, Five-minute mix, Wrong answers and Exam mode now ask before showing the answer. Questions you got wrong while sure go to the top of Wrong answers. A right answer that was a guess does not count as known yet. You can turn this off under Practice settings on Home.', href: '#/quiz' },
+      { type: 'feature', text: 'OSCE stations: your score saves once every criterion is rated, and you can start a new attempt. Scores and trend shows each station over time and the criteria to work on. Ratings you saved before are kept as your first attempt, and fully rated circuit stations are included.', href: '#/osce' },
+      { type: 'update', text: 'The OSCE station timer now stops when you reveal the feedback.' }
+    ]
+  },
+  {
     version: '36.0.0',
     date: '2026-12-23',
     title: 'Five-minute mix, reasons for every option, Which section?',

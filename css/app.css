@@ -613,3 +613,35 @@ label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bott
   #view .wh-table .wh-tell{color:var(--accent)}
 }
 .opt.selected.no{border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)} .opt.selected.ok{border-color:var(--good);box-shadow:inset 0 0 0 2px var(--good)}
+/* ---------- 37.0.0: confidence rating, exam mode, OSCE scores ---------- */
+.conf{margin:14px 0 6px}
+.conf__q{margin:0 0 8px}
+.conf__b{display:flex;gap:8px;align-items:stretch}
+#view .conf__b .btn{flex:1 1 auto;min-height:46px;margin:0;white-space:nowrap;justify-content:center;text-align:center;padding-left:8px;padding-right:8px}
+@media (min-width:721px){.conf__b{max-width:460px}}
+.conf__note{margin:10px 0 0;font-weight:600}
+.exb{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline;margin:0 0 14px}
+.exb__n{font:600 .98rem/1.35 var(--sans)} .exb__t{display:block;font-weight:400;font-size:.88rem;color:var(--ink-3)}
+.exb__s{font:600 .92rem/1.35 var(--sans);color:var(--ink-2);white-space:nowrap}
+.exb .bar{grid-column:1/-1}
+.ex-set{border:0;margin:0 0 12px;padding:0} .ex-set legend{font-weight:600;padding:0}
+#view .ex-sum{font-weight:600}
+.ex-bar{position:sticky;top:var(--top);z-index:6;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;padding:8px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);font:600 .98rem/1.3 var(--sans)}
+.ex-ctl{display:flex;gap:8px;margin-top:16px} .ex-ctl .btn{flex:1 1 0;justify-content:center;text-align:center;padding-left:8px;padding-right:8px}
+.ex-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin:10px 0}
+.ex-n{position:relative;min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:600 .95rem/1 var(--sans);cursor:pointer;overflow:hidden}
+.ex-n.is-done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ex-n.is-flag::after{content:"";position:absolute;top:0;right:0;border:8px solid;border-color:var(--amb) var(--amb) transparent transparent}
+.ex-n[aria-current]{outline:2px solid var(--ink);outline-offset:2px}
+.ex-hist{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.ex-rev summary{cursor:pointer}
+#view .ex-live{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:12px 16px;border-radius:14px;border:1px solid var(--amb);background:color-mix(in srgb,var(--amb) 12%,var(--surface));color:var(--ink);text-decoration:none}
+.trend{display:flex;align-items:flex-end;gap:6px;min-height:118px}
+.trend__c{flex:0 1 52px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:400 .75rem/1.2 var(--sans);color:var(--ink-3)}
+.trend__c b{color:var(--ink);font-size:.78rem} .trend__c small{white-space:nowrap;font-size:.7rem}
+.trend__c i{display:block;width:100%;max-width:34px;border-radius:5px 5px 0 0;background:var(--accent)}
+@media (max-width:560px){.trend{gap:3px}.trend__c small{white-space:normal;text-align:center}}
+.os-row{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px} .os-row>div:first-child{flex:1 1 240px}
+.os-att{list-style:none;margin:8px 0 0;padding:0} .os-att li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--rule)}
+.ex-pick{display:flex;flex-wrap:wrap;gap:0 24px} .ex-pick label{margin-right:6px}
+@media (max-width:720px){.hubs--modes>:last-child:nth-child(odd){grid-column:1/-1}}
