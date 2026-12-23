@@ -8,7 +8,8 @@ window.APP_CHANGELOG = [
     title: 'Current national framework cited',
     items: [
       { type: 'content', text: 'Wherever the DOH National Mental Health Strategic Plan 2019–2023 is cited (OSCE stations, facilitator sheets, About), the app now names its successor: the Philippine Council for Mental Health Strategic Framework 2024–2028, launched 12 October 2023, with a link.' },
-      { type: 'content', text: 'New glossary entry for the 2024–2028 Strategic Framework.', href: '#/glossary' }
+      { type: 'content', text: 'New glossary entry for the 2024–2028 Strategic Framework.', href: '#/glossary' },
+      { type: 'content', text: 'The typhoon station, the housing station and printed facilitator sheets now name the 2024–2028 Framework too.', href: '#/osce' }
     ]
   },
   {
