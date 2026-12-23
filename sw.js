@@ -1,6 +1,32 @@
-const PREFIX = "mh-trainer-";
-const CACHE_NAME = PREFIX + "v34";
-const ASSETS = ["./","js/offline.js","offline-files.json","index.html","styles.css","app.js","scoring-content.js","phdata.js","irr.js","pocket.js","data.js","flashcards.js","practice.js","osce.js","sdomh-osce.js","educators.js","law.js","interventions.js","glossary.js","sdoh.js","sdomh-cases.js","sdomh-learning.js","sdomh-matching.js","mha-pathways.js","manifest.json","assets/apple-touch-icon.png","assets/icon-192.png","assets/icon-512.png","assets/icon.svg","assets/favicon-32.png","assets/icon-512-maskable.png"];
-self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener("fetch",event=>{if(event.request.method!=="GET"||new URL(event.request.url).origin!==self.location.origin)return;const url=new URL(event.request.url),critical=event.request.mode==="navigate"||/\.(?:html|js|css)$/.test(url.pathname);event.respondWith(caches.open(CACHE_NAME).then(async cache=>{if(critical){try{const response=await fetch(event.request,{cache:"no-cache"});if(response&&response.ok)cache.put(event.request,response.clone());return response}catch(err){return(await cache.match(event.request))||(event.request.mode==="navigate"?await cache.match("index.html"):Response.error())}}const cached=await cache.match(event.request);const network=fetch(event.request).then(response=>{if(response&&response.ok)cache.put(event.request,response.clone());return response}).catch(()=>cached);return cached||network}))});
+/* Offline support: network first, cached copy when offline. Bump VERSION on every publish.
+   Cache names MUST start with this app's PREFIX: all isaymotion apps share one origin and one cache storage. */
+const PREFIX = 'mh-trainer-';
+const VERSION = PREFIX + '35.0.0';
+const CORE = ['./', './index.html', './css/app.css', './js/app.js', './js/modules.js', './js/skins.js', './js/offline.js', './offline-files.json', './data/app-meta.js', './data/data.js', './data/educators.js', './data/flashcards.js', './data/glossary.js', './data/hospital.js', './data/interventions.js', './data/irr.js', './data/law.js', './data/mha-pathways.js', './data/osce.js', './data/phdata.js', './data/pocket.js', './data/practice.js', './data/scoring-content.js', './data/sdoh.js', './data/sdomh-cases.js', './data/sdomh-learning.js', './data/sdomh-matching.js', './data/sdomh-osce.js', './data/strings.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
+self.addEventListener('install', (event) => {
+  // add() one by one so a missing file cannot make the whole install fail
+  event.waitUntil(caches.open(VERSION).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      // Only delete this app's own old caches: other study apps on isaymotion.github.io share this cache storage.
+      .then((keys) => Promise.all(keys.filter((k) => k.indexOf(PREFIX) === 0 && k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && (res.ok || res.type === 'opaque')) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+  );
+});

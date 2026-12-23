@@ -25,7 +25,7 @@ cards:[
 ["Sec. 4(j): mental health","A state of well-being: realizes abilities, copes with normal stress, shows resilience in extreme life events, works productively, contributes to community."],
 ["Sec. 4(r): psychosocial problem","Dysfunction in behavior, thoughts and feelings from sudden, extreme, prolonged or cumulative stressors in the physical or social environment."],
 ["Sec. 4(q): psychiatric or neurologic emergency","Serious and immediate threat to the health and well-being of the service user or others requiring immediate medical intervention."],
-["Sec. 4(p): mental health worker","Trained person, volunteer or advocate providing support under the supervision of a mental health professional (includes trained BHWs)."],
+["Sec. 4(p): mental health worker","Trained person, volunteer or advocate providing support under the supervision of a mental health professional (barangay health workers appear in Secs. 16 and 27, not in this definition)."],
 ["Sec. 4(v): supported decision making","Assisting a service user WITHOUT impaired capacity to express preferences, with safeguards against undue influence, coercion or abuse."],
 ["Sec. 5(l): five confidentiality exceptions","Law or court order; user's consent; life-threatening emergency; suspected child abuse of a minor; case against an MH professional or worker for negligence or ethics breach."],
 ["Sec. 8","Written informed consent before any treatment plan, including physical or chemical restraint. Everyone is presumed to have legal capacity. Children's views get due consideration."],

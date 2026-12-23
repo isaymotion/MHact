@@ -36,7 +36,7 @@ No build step is required. Open `index.html`, or serve this folder with `python3
 Push the contents of this folder to the repository's publishing branch and configure **Settings → Pages → Deploy from a branch**. The app is designed to work from a repository subpath.
 
 ## Progress backup
-Use **Export progress** in the sidebar to save `mh-trainer-progress.json`. On another browser or after restoring data, choose **Import progress** and select that file. Import replaces the currently stored progress after confirmation. The backup contains only app progress saved in this browser; it is not a server account or cloud sync. Do not store identifiable patient information in notes.
+Use **Export backup** in the footer panel ("Back up your data") to save `mh-trainer-progress-YYYY-MM-DD.json`. On another browser or after restoring data, choose **Import backup** and select that file; **Undo last import** restores what was there before. Import replaces the currently stored progress after confirmation. The backup contains only app progress saved in this browser; it is not a server account or cloud sync. Do not store identifiable patient information in notes.
 
 ## SDoMH Intervention-Matching Tool (Release 4)
 Release 1 provides six determinant banks with 36 intervention options; Release 2 adds feedback, scoring and multilevel planning; Release 3 connects the tool to all eight fictional Philippine SDoMH cases and adds resource-sensitive branching; Release 4 adds educator-facing printable intervention facilitator guides, a five-domain case-planner rubric, and progress-export rows for determinant matching and saved case plans. The CSV contains completion/score metadata only and intentionally excludes free-text plan content. A course code is pseudonymous, not guaranteed anonymous. Exports remain local to the browser and should be handled under institutional data-governance rules.
@@ -138,7 +138,7 @@ Known open items: see the review notes (answer-position bias in pathways, learni
 - Educational, formative aids only; not validated assessment instruments and not legal advice.
 
 ## App icon (cache `mh-trainer-v30`)
-- New icon: the Philippine sun with a nipa hut and brain (`assets/icon-source.png`, 1254 x 1254).
+- New icon: the Philippine sun with a nipa hut and brain (`src/icon-source.png`, 1254 x 1254).
 - Generated files: `apple-touch-icon.png` (180, iOS home screen), `icon-192.png`, `icon-512.png`, `icon-512-maskable.png` (artwork inside the safe zone for Android adaptive icons), `favicon-32.png`.
 - iPhone: iOS caches the home-screen icon. To see the new one, delete the existing home-screen shortcut, then open the app in Safari and use Share > Add to Home Screen.
 
@@ -153,3 +153,20 @@ Known open items: see the review notes (answer-position bias in pathways, learni
 - **Provenance.** Statutory lines cite the section and name the document ("Act Sec." or "IRR Sec."). Lines starting "Practice:" are clinical reasoning, not law. Card text lives in `pocket.js`.
 - **Checked against the app's own data.** The test suite compares card statements with the Act text in `law.js`, the IRR layer in `irr.js` and the Act-to-IRR crosswalk, and checks that every section number cited exists.
 - **Before printing:** verify the NCMH hotline numbers on the DOH website, and have faculty review the "Practice" lines.
+
+## Design refresh and repo layout (version 35.0.0, cache `mh-trainer-35.0.0`, 23 December 2026)
+The app now uses the shared isaymotion shell (same top bar, menu, search, Aa Display sheet with colour themes, full screen, footer backup with Undo, What's new and About as the Stahl, Kaplan and DSM-5-TR apps). Content and saved progress are unchanged: progress stays in the `mhTrainer` browser key and backups keep the `mh-trainer-progress` format.
+
+Files:
+- `index.html`: page shell.
+- `css/app.css`: colour tokens (light and dark), shared components, then this app's screens.
+- `js/app.js`: shared shell (router, menu, search, Display, backup, What's new, About).
+- `js/modules.js`: this app's screens (the Act, IRR, quiz, cases, OSCE, tools). It exposes `window.MH` to the shell.
+- `js/skins.js`, `js/offline.js`: shared modules, identical in every app. Do not edit here.
+- `data/*.js`: content, one file per topic, plus `app-meta.js`, `changelog.js`, `strings.js`, `hospital.js`.
+- `icons/`, `manifest.webmanifest`, `sw.js`, `offline-files.json`.
+- `src/icon-source.png`: the original icon artwork (not part of the app).
+
+Also in this release: the OSCE circuit timer no longer redraws over other screens; date fields default to today in local time (they were a day early before 8 am in Manila); "Sec." links land on the section heading; search opens the exact Matching and Planner item; several legal wording corrections (Sec. 4(p), Sec. 13(d), Sec. 16, Secs. 34-35, capacity checker).
+
+On every publish: bump the version in `data/app-meta.js`, `data/changelog.js` and `sw.js`, then run `make_offline_list.py` so `offline-files.json` matches the new cache. Old addresses such as `#law` still open the right screen.
