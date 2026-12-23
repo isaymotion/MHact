@@ -51,6 +51,7 @@
       a: [0, 1, 2, 5, 6],
       e: "Sec. 10(c)(1)-(5). Siblings and barangay officials are not in the list." },
     { t: "Penalties", type: "multi",
+      s: [44],
       q: "Which of these acts does Sec. 44 penalize? Select all that apply.",
       o: ["Failure to secure informed consent outside the Sec. 13 exceptions", "Violation of confidentiality of information", "Discrimination against a person with a mental health condition", "Administering inhumane, cruel, degrading or harmful treatment not based on evidence", "Failing to explain rights within 24 hours of admission", "Not having a drug screening capability in a local facility"],
       a: [0, 1, 2, 3],

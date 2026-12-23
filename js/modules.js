@@ -8,36 +8,108 @@ const _timers=new Set(),setInterval=(fn,ms)=>{const id=window.setInterval(fn,ms)
 const PCMH_URL='https://www.who.int/philippines/news/detail/12-10-2023-doh--who-launch-philippine-council-for-mental-health-strategic-framework-2024-2028',PCMH_LINK=`<a href="${PCMH_URL}" target="_blank" rel="noopener">About the 2024–2028 Strategic Framework (WHO)</a>`,PCMH_NOTE='Its successor is the Philippine Council for Mental Health Strategic Framework 2024–2028, launched by the DOH with WHO on 12 October 2023.';
 const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const store={get(){try{return JSON.parse(localStorage.getItem("mhTrainer")||"{}")}catch(e){return{}}},set(o){try{localStorage.setItem("mhTrainer",JSON.stringify(o))}catch(e){}}};
-let S=Object.assign({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{}},store.get());if(!S.mhaPathways)S.mhaPathways={};if(!S.sdomhLearning)S.sdomhLearning={};if(!S.sdomhCasePlans)S.sdomhCasePlans={};const save=()=>store.set(S);
+let S=Object.assign({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{},srs:{}},store.get());if(!S.mhaPathways)S.mhaPathways={};if(!S.sdomhLearning)S.sdomhLearning={};if(!S.sdomhCasePlans)S.sdomhCasePlans={};const save=()=>store.set(S);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const tabs={pocket:pocketCards,wrongs,irr:irrTab,faculty:facultyTab,home,law,sdoh,ph:phData,sdohCases,disclose,sec13,forms,viol,audit,rights,ex,lib,comm,quiz,cards,cases,capacity,review,screen,ref,glossary,osce,educators,sdomhMatch,sdomhCasePlanner,mhaPathways};
+const tabs={pocket:pocketCards,wrongs,irr:irrTab,faculty:facultyTab,home,mastery,law,sdoh,ph:phData,sdohCases,disclose,sec13,forms,viol,audit,rights,ex,lib,comm,quiz,cards,cases,capacity,review,screen,ref,glossary,osce,educators,sdomhMatch,sdomhCasePlanner,mhaPathways};
 const navGroups=[
   ["LEARN",[["home","Home","⌂"],["law","The Act","▤"],["irr","IRR (Rules)","§"],["glossary","Glossary","Aa"],["sdoh","Determinants","◉"],["ph","Philippine data","◈"],["sdohCases","SDoMH Case Library","▧"],["disclose","Confidentiality","◌"],["sec13","Sec. 13","▣"],["forms","Forms","▤"],["viol","Violations","⚑"],["audit","Facility audit","▧"],["rights","Rights & complaints","♡"]]],
   ["APPLY",[["ex","Exercises","◇"],["lib","Interventions","✳"],["mhaPathways","Mental Health Act Pathways","⑂"],["sdomhMatch","SDoMH Intervention Matching","⇄"],["sdomhCasePlanner","Case-Based SDoMH Planner","▧"],["comm","Community","♧"]]],
-  ["PRACTICE",[["quiz","Quiz","▣"],["wrongs","Wrong answers","↻"],["cards","Flashcards","▤"],["cases","Cases","♧"],["osce","OSCE stations","✓"],["capacity","Capacity","◉"]]],
+  ["PRACTICE",[["mastery","Mastery map","▦"],["quiz","Quiz","▣"],["wrongs","Wrong answers","↻"],["cards","Flashcards","▤"],["cases","Cases","♧"],["osce","OSCE stations","✓"],["capacity","Capacity","◉"]]],
   ["TOOLS",[["review","15-day IRB","▦"],["screen","Social screen","⊙"],["ref","Act reference map","☷"],["pocket","Pocket cards","▭"],["educators","Educator tools","▤"],["faculty","Faculty tools","✎"]]]
 ];
 const names=Object.fromEntries(navGroups.flatMap(g=>g[1].map(x=>[x[0],x[1]])));
-const DEFAULTS=()=>({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{}});
+const DEFAULTS=()=>({quiz:{},known:[],cases:{},osce:{},sdomhLearning:{},sdomhMatching:{},sdomhCasePlans:{},mhaPathways:{},srs:{}});
+/* ===== Spaced review, section index and "Practice this section" (35.2.0) =====
+   Flashcards: [front, back, Act sections, permanent id]. S.srs[id] = {b: box 0-4, due: local day number, last: day last marked}.
+   Got it moves a card up one box and schedules it SR_DAYS[box] days ahead; Missed sends it back to box 0, due today.
+   S.knownCards / S.missedCards are kept in step, so Home, the CSV export and old backups keep working. */
+const SR_DAYS=[0,1,3,7,21];
+const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};   // device-local day, not UTC
+const allCards=()=>{const F=window.FLASHCARDS||{};return [...(F.ra||[]).map(c=>({id:c[3],c,deck:'ra',secs:c[2]||[]})),...(F.sdoh||[]).map(c=>({id:c[3],c,deck:'sdoh',secs:[]}))]};
+function migrateCards(){   // before 35.2.0 cards were tracked by position ("ra-12"); they now have permanent ids ("r12")
+ const ids=new Set(allCards().map(x=>x.id));
+ const fix=a=>[...new Set((Array.isArray(a)?a:[]).map(id=>{const m=/^(ra|sdoh)-(\d+)$/.exec(String(id));return m?(m[1]==='ra'?'r':'s')+m[2]:id}).filter(id=>ids.has(id)))];
+ S.knownCards=fix(S.knownCards);S.missedCards=fix(S.missedCards).filter(id=>!S.knownCards.includes(id));
+ if(!S.srs||typeof S.srs!=='object'||Array.isArray(S.srs))S.srs={};
+ Object.keys(S.srs).forEach(id=>{const r=S.srs[id];if(!ids.has(id)||!r||typeof r!=='object'||!Number.isFinite(+r.due)){delete S.srs[id];return}r.b=Math.min(4,Math.max(0,r.b|0));r.due=+r.due});
+ const t=today();S.knownCards.forEach(id=>{if(!S.srs[id])S.srs[id]={b:1,due:t}});S.missedCards.forEach(id=>{if(!S.srs[id])S.srs[id]={b:0,due:t}})}
+migrateCards();
+function srMark(id,good){const t=today(),r=S.srs[id]||{b:0,due:t};let moved=true;
+ if(good){if(r.last===t&&r.b>0&&r.due>t)moved=false;else{r.b=Math.min(4,(r.b|0)+1);r.due=t+SR_DAYS[r.b]}
+  if(!S.knownCards.includes(id))S.knownCards.push(id);S.missedCards=S.missedCards.filter(x=>x!==id)}
+ else{r.b=0;r.due=t;if(!S.missedCards.includes(id))S.missedCards.push(id);S.knownCards=S.knownCards.filter(x=>x!==id)}
+ r.last=t;S.srs[id]=r;save();return{good,days:r.due-t,moved}}
+const srDue=()=>{const t=today();return allCards().filter(x=>S.srs[x.id]&&S.srs[x.id].due<=t)};
+const dayWord=n=>n<=0?'today':n===1?'tomorrow':'in '+n+' days';
+/* Act section numbers mentioned in a piece of text ("Sec. 8", "Secs. 8 and 13", "Sec. 23-25"). IRR sections are skipped. */
+function secNums(text){const out=new Set(),t=String(text||'').replace(/IRR\s+(?:Rule\s+\w+,?\s*)?Sec(?:tion)?s?\.?\s*\d+[^.;)]*/gi,' ');
+ const re=/\bSec(?:tion)?s?\.?\s*(\d{1,2})(?:\([a-z0-9]{1,2}\))*(?:\s*(?:[–-]|to)\s*(\d{1,2})(?![\d(]))?/g;let m;
+ while((m=re.exec(t))){const a=+m[1],b=m[2]&&+m[2]>a&&+m[2]<=49?+m[2]:a;for(let k=a;k<=b;k++)if(k>=1&&k<=49)out.add(k);
+  let rest=t.slice(re.lastIndex),x;while((x=/^\s*(?:,|,?\s*and|&|or)\s*(\d{1,2})[a-z]?(?:\([a-z0-9]{1,2}\))*(?![\d-])(?!\s*(?:days?|hours?|years?|%))/.exec(rest))){if(+x[1]>=1&&+x[1]<=49)out.add(+x[1]);rest=rest.slice(x[0].length)}}
+ return [...out]}
+let _secIndex=null;
+function secIndex(){if(_secIndex)return _secIndex;const I={},at=n=>I[n]||(I[n]={cards:[],quiz:[],cases:[],paths:[],osce:[]});
+ allCards().forEach(x=>x.secs.forEach(n=>at(n).cards.push(x.id)));
+ (D.quiz||[]).forEach((q,i)=>{if(q.t==='IRR'&&!q.s)return;(q.s||secNums(q.q+' '+q.e)).forEach(n=>at(n).quiz.push(i))});   // q.s = explicit section list; IRR questions test IRR numbering, not a section
+ (D.cases||[]).forEach((c,i)=>secNums(JSON.stringify(c)).forEach(n=>at(n).cases.push(i)));
+ (window.MHA_PATHWAYS||[]).forEach(c=>secNums(JSON.stringify(c)).forEach(n=>at(n).paths.push(c.id)));
+ [...(window.OSCE_STATIONS||[]),...(window.SDOMH_OSCE_STATIONS||[])].forEach(st=>secNums(JSON.stringify([st.task,st.scenario,st.actions,st.model,st.legal,st.viva])).forEach(n=>at(n).osce.push(st.id)));
+ return _secIndex=I}
+const secTitle=n=>{for(const ch of window.LAW||[])for(const s of ch.s)if(parseInt(s[0],10)===+n)return s[1];return''};
+/* How well a section is known, from its flashcards and quiz questions. */
+function secLevel(n){const x=secIndex()[n];if(!x)return null;const items=x.cards.length+x.quiz.length;if(!items)return null;let good=0,seen=0;
+ x.cards.forEach(id=>{if(S.knownCards.includes(id)){good++;seen++}else if(S.srs[id]||S.missedCards.includes(id))seen++});
+ x.quiz.forEach(i=>{if(S.quiz[i]!=null){seen++;if(S.quiz[i]&&!(S.miss||{})['quiz:'+i])good++}});
+ return{items,good,seen,level:!seen?'new':good/items>=.8?'strong':'shaky'}}
+function practiceHTML(n,withRead){const x=secIndex()[+n];if(!x)return'';const more=x.cases.length+x.paths.length+x.osce.length;if(!x.cards.length&&!x.quiz.length&&!more)return'';
+ const osAll=[...(window.OSCE_STATIONS||[]),...(window.SDOMH_OSCE_STATIONS||[])],pw=window.MHA_PATHWAYS||[];
+ const row=(kind,ref,label,title)=>`<li><button type="button" class="prac__link" data-prac="${kind}" data-ref="${esc(ref)}"><span class="tag">${label}</span> ${esc(title)}</button></li>`;
+ return `<div class="prac"><div class="tag">Practice this section</div><div class="prac__row">${x.cards.length?`<button type="button" class="btn" data-prac="cards" data-sec="${+n}">Flashcards (${x.cards.length})</button>`:''}${x.quiz.length?`<button type="button" class="btn" data-prac="quiz" data-sec="${+n}">Quiz questions (${x.quiz.length})</button>`:''}${withRead?`<button type="button" class="btn alt" data-prac="read" data-sec="${+n}">Read Sec. ${+n}</button>`:''}</div>${more?`<details class="prac__more"><summary>Cases, pathways and OSCE stations that use Sec. ${+n} (${more})</summary><ul>${x.cases.map(i=>row('case',i,'Case',D.cases[i].title)).join('')}${x.paths.map(id=>row('path',id,'Pathway',(pw.find(c=>c.id===id)||{}).title||id)).join('')}${x.osce.map(id=>row('osce',id,'OSCE',(osAll.find(s=>String(s.id)===String(id))||{}).title||id)).join('')}</ul></details>`:''}</div>`}
+function practiceSet(secs,label){const I=secIndex(),c=new Set(),q=new Set();secs.forEach(n=>{const x=I[n];if(x){x.cards.forEach(id=>c.add(id));x.quiz.forEach(i=>q.add(i))}});return{cards:[...c],quiz:[...q],label}}
+V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-prac]');if(!b)return;const k=b.dataset.prac,ref=b.dataset.ref;
+ const set=b.dataset.secs?practiceSet(b.dataset.secs.split(',').map(Number),b.dataset.label||'Selected sections'):b.dataset.sec?practiceSet([+b.dataset.sec],'Sec. '+b.dataset.sec):null;
+ if(k==='cards'&&set){cards.only={ids:set.cards,label:set.label};go('cards')}
+ else if(k==='quiz'&&set){quiz.only={ids:set.quiz,label:set.label};go('quiz')}
+ else if(k==='read')openActReference('Sec. '+b.dataset.sec);
+ else if(k==='case'){go('cases');const x=V.querySelector(`[data-c="${CSS.escape(ref)}"]`);if(x)x.click()}
+ else if(k==='path'){go('mhaPathways');const x=V.querySelector(`[data-pathway-open="${CSS.escape(ref)}"]`);if(x)x.click()}
+ else if(k==='osce'){go('osce');const x=V.querySelector(`[data-osce="${CSS.escape(ref)}"]`);if(x)x.click()}});
+function mastery(){const law=window.LAW||[],I=secIndex();let open=mastery.open||null;mastery.open=null;
+ const WORD={strong:'Strong',shaky:'Shaky',new:'Untouched'},MARK={strong:'✓',shaky:'~',new:'○'};
+ const draw=()=>{const lv={},by={strong:[],shaky:[],new:[]},none=[];
+  law.forEach(ch=>ch.s.forEach(s=>{const n=parseInt(s[0],10),L=secLevel(n);if(L){lv[n]=L;by[L.level].push(n)}else none.push(s[0])}));
+  const sd=allCards().filter(x=>x.deck==='sdoh'),sdKnown=sd.filter(x=>S.knownCards.includes(x.id)).length,sq=(D.quiz||[]).map((q,i)=>({q,i})).filter(x=>x.q.t==='Social determinants'),sqOk=sq.filter(x=>S.quiz[x.i]&&!(S.miss||{})['quiz:'+x.i]).length;
+  const drill=(k,what)=>{const set=practiceSet(by[k],what);return by[k].length?`<p class="mm__drill"><b>${what}:</b> ${set.cards.length?`<button type="button" class="btn${k==='shaky'?'':' alt'}" data-prac="cards" data-secs="${by[k].join(',')}" data-label="${what}">Flashcards (${set.cards.length})</button> `:''}${set.quiz.length?`<button type="button" class="btn alt" data-prac="quiz" data-secs="${by[k].join(',')}" data-label="${what}">Quiz questions (${set.quiz.length})</button>`:''}</p>`:''};
+  const tile=n=>{const L=lv[n];return `<button type="button" class="mm mm--${L.level}${open===n?' is-open':''}" data-mm="${n}" aria-pressed="${open===n}" aria-label="Section ${n}, ${esc(secTitle(n))}: ${WORD[L.level]}, ${L.good} of ${L.items} items known"><span class="mm__n">Sec. ${n}</span><span class="mm__s"><span aria-hidden="true">${MARK[L.level]}</span> ${WORD[L.level]}</span><span class="mm__c">${L.good}/${L.items}</span></button>`};
+  const detail=open&&lv[open]?`<div class="card mm__detail" id="mm-detail"><div class="tag no-act-link">Section ${open} · ${WORD[lv[open].level]}</div><h3>${esc(secTitle(open))}</h3><p>${lv[open].good} of ${lv[open].items} flashcards and quiz questions known${lv[open].seen<lv[open].items?`, ${lv[open].items-lv[open].seen} not tried yet`:''}.</p>${practiceHTML(open,true)}</div>`:'';
+  V.innerHTML=`<h1 class="pt">Mastery map</h1><p class="mut">Each section of the Act that has flashcards or quiz questions, marked from your own answers. Strong means you know at least 80% of its items; Shaky means you have started but are below that. Tap a section to practise it.</p>
+  <div class="card"><div class="mm__sum"><span class="mm__key mm--strong"><b>${by.strong.length}</b> Strong</span><span class="mm__key mm--shaky"><b>${by.shaky.length}</b> Shaky</span><span class="mm__key mm--new"><b>${by.new.length}</b> Untouched</span></div>${drill('shaky','Shaky sections')}${drill('new','Untouched sections')}${!by.shaky.length&&!by.new.length?'<p>Every section with practice items is strong. Keep up with the cards due each day.</p>':''}</div>
+  ${law.map(ch=>{const ts=ch.s.map(s=>parseInt(s[0],10)).filter(n=>lv[n]);return ts.length?`<h2 class="mm__ch no-act-link">${esc(ch.c)} · ${esc(ch.t)}</h2><div class="mm__grid">${ts.map(tile).join('')}</div>${ts.includes(open)?detail:''}`:''}).join('')}
+  <h2 class="mm__ch">Social determinants (WHO 2014)</h2><div class="card"><p><b>${sdKnown}</b> of ${sd.length} SDoMH flashcards known · <b>${sqOk}</b> of ${sq.length} quiz questions correct.</p><p><button type="button" class="btn alt" id="mm-sd-cards">SDoMH flashcards</button> <button type="button" class="btn alt" id="mm-sd-quiz">SDoMH quiz questions</button></p></div>
+  ${none.length?`<p class="note">No flashcards or quiz questions yet for Secs. ${esc(none.join(', '))}.</p>`:''}`;
+  V.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{const n=+b.dataset.mm;open=open===n?null:n;draw();const d=$('#mm-detail');if(d)d.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+  $('#mm-sd-cards').onclick=()=>{cards.only={ids:sd.map(x=>x.id),label:'SDoMH'};cards.start='sdoh';go('cards')};
+  $('#mm-sd-quiz').onclick=()=>{quiz.only={ids:sq.map(x=>x.i),label:'Social determinants'};go('quiz')}};
+ draw()}
 let currentTab=null;
 /* go(k): open a screen. The shell (js/app.js) owns the address bar, history, menu and tab bar. */
 function go(k,opts){if(k==='whatsnew'){location.hash='#/whats-new';return}if(!tabs[k])k='home';if(window.MHShell)window.MHShell.go(k,opts||{});else render(k)}
 function render(k){if(!tabs[k])k='home';stopTimers();currentTab=k;V.oninput=null;tabs[k]()}
 
-function home(){const q=Object.values(S.quiz),ok=q.filter(x=>x).length,cs=Object.keys(S.cases).length,nCases=D.cases.length,sc=Object.values(S.sdomhLearning||{}).filter(x=>x&&x.completed).length,sdCases=(window.SDOMH_CASES||[]).length,wr=Object.keys(S.miss||{}).length,known=(S.knownCards||[]).length,cardsTotal=(window.FLASHCARDS?.ra?.length||0)+(window.FLASHCARDS?.sdoh?.length||0),law=window.LAW||[],secs=law.reduce((n,c)=>n+c.s.length,0),osAll=window.OSCE_STATIONS||[],osCore=osAll.filter(x=>x.kind!=='SDoMH OSCE'&&x.kind!=='Faculty OSCE').length,osSd=(window.SDOMH_OSCE_STATIONS||[]).length,pw=window.MHA_PATHWAYS||[],pwDone=pw.filter(c=>(S.mhaPathways[c.id]||{}).completed).length,pct=nCases?Math.round(cs/nCases*100):0,allDone=nCases&&cs>=nCases;
+function home(){const q=Object.values(S.quiz),ok=q.filter(x=>x).length,cs=Object.keys(S.cases).length,nCases=D.cases.length,sc=Object.values(S.sdomhLearning||{}).filter(x=>x&&x.completed).length,sdCases=(window.SDOMH_CASES||[]).length,wr=Object.keys(S.miss||{}).length,known=(S.knownCards||[]).length,due=srDue().length,mLv=Object.keys(secIndex()).map(n=>secLevel(+n)).filter(Boolean),mStrong=mLv.filter(x=>x.level==='strong').length,mShaky=mLv.filter(x=>x.level==='shaky').length,cardsTotal=(window.FLASHCARDS?.ra?.length||0)+(window.FLASHCARDS?.sdoh?.length||0),law=window.LAW||[],secs=law.reduce((n,c)=>n+c.s.length,0),osAll=window.OSCE_STATIONS||[],osCore=osAll.filter(x=>x.kind!=='SDoMH OSCE'&&x.kind!=='Faculty OSCE').length,osSd=(window.SDOMH_OSCE_STATIONS||[]).length,pw=window.MHA_PATHWAYS||[],pwDone=pw.filter(c=>(S.mhaPathways[c.id]||{}).completed).length,pct=nCases?Math.round(cs/nCases*100):0,allDone=nCases&&cs>=nCases;
 const hub=(k,dot,t,m)=>`<a class="hub hub--mode" href="#/${k}" style="--c:var(--${dot})"><span class="hub__t"><span class="hub__dot" aria-hidden="true"></span>${t}</span><span class="hub__m">${m}</span></a>`;
 const tool=(k,t,m)=>`<a class="tool" href="#/${k}"><span class="tool__name">${t}</span><span class="tool__meta">${m}</span></a>`;
 V.innerHTML=`<div class="home2"><div class="home2__head"><p class="home2__eyebrow">RA 11036 · Social determinants of mental health</p><h1 class="home2__h">Rights-based care meets social action</h1></div>
 <button type="button" class="home2__search" id="home-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search the Act, IRR, cases, terms</span></button>
 <section class="cont" aria-label="${cs?'Continue':'Where to start'}"><p class="cont__k">${allDone?'All cases done':cs?'Continue':'Where to start'}</p><h2 class="cont__t"><a href="#/cases">Run a case</a></h2><p class="cont__m">The law and the social context together · ${cs} of ${nCases} cases done</p><div class="cont__bar" role="progressbar" aria-label="Cases completed" aria-valuemin="0" aria-valuemax="${nCases}" aria-valuenow="${cs}"><span style="width:${pct}%"></span></div><a class="btn btn--solid cont__go" href="#/cases">${allDone?'Review the cases':cs?'Continue the cases':'Start a case'}</a></section>
-<div class="duo"><a class="duo__card" href="#/wrongs"><span class="duo__k">Wrong answers</span><span class="duo__v"><b>${wr}</b> to review</span></a><a class="duo__card" href="#/quiz"><span class="duo__k">Quiz</span><span class="duo__v"><b>${ok}</b> of ${D.quiz.length} correct</span></a></div>
-<h2 class="home2__label">Learn and apply</h2><div class="hubs hubs--modes">${hub('law','m-law','The Act and IRR',`${law.length} chapters, ${secs} sections`)}${hub('mhaPathways','m-path','Act pathways',`${pwDone} of ${pw.length} decision cases done`)}${hub('sdohCases','m-sdoh','SDoMH cases',`${sc} of ${sdCases} completed`)}${hub('cards','m-cards','Flashcards',`${known} of ${cardsTotal} known`)}${hub('osce','m-osce','OSCE stations',`${osCore} core, ${osSd} SDoMH`)}${hub('sdoh','m-det','Determinants','WHO and Gulbenkian framework')}</div>
+<div class="duo"><a class="duo__card" href="#/wrongs"><span class="duo__k">Wrong answers</span><span class="duo__v"><b>${wr}</b> to review</span></a><a class="duo__card" href="#/cards"><span class="duo__k">Flashcards</span><span class="duo__v"><b>${due}</b> due today</span></a></div>
+<h2 class="home2__label">Learn and apply</h2><div class="hubs hubs--modes">${hub('law','m-law','The Act and IRR',`${law.length} chapters, ${secs} sections`)}${hub('mhaPathways','m-path','Act pathways',`${pwDone} of ${pw.length} decision cases done`)}${hub('sdohCases','m-sdoh','SDoMH cases',`${sc} of ${sdCases} completed`)}${hub('mastery','m-cards','Mastery map',`${mStrong} strong, ${mShaky} shaky of ${mLv.length} sections`)}${hub('osce','m-osce','OSCE stations',`${osCore} core, ${osSd} SDoMH`)}${hub('sdoh','m-det','Determinants','WHO and Gulbenkian framework')}</div>
 <h2 class="home2__label">Bedside tools</h2><div class="swipe">${tool('review','15-day IRB','Review timeline for involuntary care')}${tool('capacity','Capacity','Decision-making checklist')}${tool('pocket','Pocket cards','Print or save as PDF')}${tool('screen','Social screen','Screen the social determinants')}${tool('forms','Forms','Directive, representative, supporters')}</div>
 <div id="home-news"></div>
 <div class="card home2__settings"><h3>Practice settings</h3><label class="chk"><input type="checkbox" id="set-rat" ${settings().rationale!==false?'checked':''}><span>Ask for a short rationale (at least 5 words) before showing feedback in the Quiz, Pathways, SDoMH cases and Matching. Options are always shuffled.</span></label><p><button class="btn alt" id="rs" type="button">Reset progress</button></p></div><p class="note">Educational use only. Not legal advice. Check the current IRR and your institution's policies. Cases are fictional.</p></div>`;
 $("#home-search").onclick=()=>window.openSearch&&window.openSearch();
-$("#set-rat").onchange=e=>{settings().rationale=e.target.checked;save()};$("#rs").onclick=()=>{if(confirm("Reset all saved progress on this device? Export a backup first if you may want it back.")){S=Object.assign(DEFAULTS(),{knownCards:[],missedCards:[]});save();go('home')}}}
+$("#set-rat").onchange=e=>{settings().rationale=e.target.checked;save()};$("#rs").onclick=()=>{if(confirm("Reset all saved progress on this device? Export a backup first if you may want it back.")){S=Object.assign(DEFAULTS(),{knownCards:[],missedCards:[]});migrateCards();save();go('home')}}}
 
 function osce(){
 const stations=[...(window.OSCE_STATIONS||[]),...(window.SDOMH_OSCE_STATIONS||[]),...(S.customStations||[])];S.osce=S.osce||{};let current=null,submitted=false,timerHandle=null,remaining=0;
@@ -89,9 +161,9 @@ function wordCount(t){return String(t||'').trim().split(/\s+/).filter(Boolean).l
 function rationaleOn(){return settings().rationale!==false}
 function rationaleOk(t){return !rationaleOn()||wordCount(t)>=5}
 function rationaleHTML(id,label,val){return rationaleOn()?`<label class="rationale" for="${id}"><b>${esc(label||'In one or two sentences, why?')}</b> <span class="note">Required before feedback: at least 5 words. You can turn this off on the Home page.</span><textarea id="${id}" rows="2" maxlength="400" placeholder="State your reasoning first">${esc(val||'')}</textarea></label>`:''}
-function quiz(){const topics=["All",...new Set(D.quiz.map(x=>x.t))];S.quizNotes=S.quizNotes||{};
-V.innerHTML=`<h1 class="pt">Quiz</h1><p class="mut">Options are shuffled every time. Some questions ask you to select all that apply, and the number of correct answers varies.</p><p>Topic: <select id="tp">${topics.map(t=>`<option>${esc(t)}</option>`).join("")}</select> <button class="btn" id="go">Start</button></p><div id="qa"></div>`;
-$("#go").onclick=()=>{const t=$("#tp").value,L=shuffle(D.quiz.map((x,i)=>({...x,i})).filter(x=>t==="All"||x.t===t));let n=0,sc=0;
+function quiz(){const only=quiz.only&&quiz.only.ids.length?quiz.only:null;quiz.only=null;const topics=["All",...new Set(D.quiz.map(x=>x.t))];S.quizNotes=S.quizNotes||{};
+V.innerHTML=`<h1 class="pt">Quiz</h1><p class="mut">Options are shuffled every time. Some questions ask you to select all that apply, and the number of correct answers varies.</p>${only?`<p class="prac__now"><span class="tag">Practising</span> <b>${esc(only.label)} · ${only.ids.length} question${only.ids.length===1?'':'s'}</b> <button class="btn alt" id="q-all" type="button">All topics</button></p>`:''}<p${only?' hidden':''}><label for="tp">Topic:</label> <select id="tp">${topics.map(t=>`<option>${esc(t)}</option>`).join("")}</select> <button class="btn" id="go">Start</button></p><div id="qa"></div>`;if(only)$("#q-all").onclick=()=>go("quiz");
+$("#go").onclick=()=>{const t=$("#tp").value,L=shuffle(D.quiz.map((x,i)=>({...x,i})).filter(x=>only?only.ids.includes(x.i):t==="All"||x.t===t));let n=0,sc=0;
 const show=()=>{if(n>=L.length){$("#qa").innerHTML=`<div class="card"><h3>Score: ${sc}/${L.length}</h3><button class="btn" id="again">Again</button> <button class="btn alt" id="to-wrongs" type="button">Review wrong answers (${Object.keys(S.miss||{}).length})</button></div>`;$("#again").onclick=()=>$("#go").click();$("#to-wrongs").onclick=()=>go("wrongs");return}
 const x=L[n],multi=Array.isArray(x.a),key=new Set(multi?x.a:[x.a]),ord=permute(x.o.length,rnd());let picked=new Set();
 $("#qa").innerHTML=`<div class="card"><div class="tag">${esc(x.t)} &middot; ${n+1}/${L.length}${multi?" &middot; select all that apply":""}</div><div class="bar"><i style="width:${n/L.length*100}%"></i></div><h3 style="margin-top:12px">${esc(x.q)}</h3><div id="qopts" role="group" aria-label="Answer options">${ord.map(i=>`<button type="button" class="opt" data-i="${i}" aria-pressed="false">${esc(x.o[i])}</button>`).join("")}</div>${rationaleHTML("qr","In one or two sentences, why?")}<p><button class="btn" id="qsub" disabled>Submit answer</button></p><div id="fb"></div></div>`;
@@ -102,45 +174,45 @@ $("#qsub").onclick=()=>{const good=picked.size===key.size&&[...picked].every(i=>
 document.querySelectorAll("#qopts .opt").forEach(o=>{const i=+o.dataset.i;o.disabled=true;if(key.has(i))o.classList.add("ok");else if(picked.has(i))o.classList.add("no")});
 sc+=good;S.quiz[x.i]=good;trackMiss('quiz',x.i,good);if(note.trim())S.quizNotes[x.i]=note.trim();save();$("#qsub").disabled=true;
 $("#fb").innerHTML=`<div class="fb"><b>${good?"Correct.":multi?`Not quite: you selected ${hit} of ${key.size} correct and ${wrong} incorrect.`:"Not quite."}</b> ${esc(x.e)}${note.trim()?`<br><span class="note">Your rationale: ${esc(note.trim())}</span>`:""}</div><p><button class="btn" id="nx">${n+1<L.length?"Next":"Finish"}</button></p>`;$("#nx").onclick=()=>{n++;show()}};
-};show()}}
+};show()};if(only)$("#go").click()}
 
 function cards(){
-const decks=window.FLASHCARDS||{ra:D.cards||[],sdoh:[]};
-const all=()=>[
-  ...decks.ra.map((c,i)=>({id:`ra-${i}`,c,deck:"ra",i})),
-  ...decks.sdoh.map((c,i)=>({id:`sdoh-${i}`,c,deck:"sdoh",i}))
-];
-S.missedCards=Array.isArray(S.missedCards)?S.missedCards:[];
-S.knownCards=Array.isArray(S.knownCards)?S.knownCards:[];
-let deck="ra",L=[],n=0,flip=false;
-const names={ra:"RA 11036",sdoh:"SDoMH",missed:"Missed answers"};
-const resetDeck=()=>{if(!confirm(`Reset the ${names[deck]} deck? This clears its known/missed markings and reshuffles the cards.`))return;
- if(deck==="missed"){S.missedCards=[];}else{const prefix=deck+"-";S.missedCards=S.missedCards.filter(id=>!id.startsWith(prefix));S.knownCards=S.knownCards.filter(id=>!id.startsWith(prefix));}
+const only=cards.only&&cards.only.ids.length?cards.only:null,first=cards.start;cards.only=null;cards.start=null;
+const decks=window.FLASHCARDS||{ra:[],sdoh:[]},all=allCards;
+let deck="ra",L=[],n=0,flip=false,last=null;
+const names={due:"Due today",ra:"RA 11036",sdoh:"SDoMH",missed:"Missed answers",only:only?only.label:""};
+const pool=which=>which==="due"?srDue():which==="missed"?all().filter(x=>S.missedCards.includes(x.id)):which==="only"?all().filter(x=>only.ids.includes(x.id)):all().filter(x=>x.deck===which);
+const resetDeck=()=>{if(!confirm(`Reset the ${names[deck]} deck? This clears its known/missed markings and review dates, and reshuffles the cards.`))return;
+ if(deck==="missed"){S.missedCards=[];}else{const ids=new Set(pool(deck).map(x=>x.id));S.missedCards=S.missedCards.filter(id=>!ids.has(id));S.knownCards=S.knownCards.filter(id=>!ids.has(id));ids.forEach(id=>delete S.srs[id]);}
  save();startDeck(deck);};
-const startDeck=(which)=>{deck=which;const source=which==="missed"?all().filter(x=>S.missedCards.includes(x.id)):all().filter(x=>x.deck===which);L=shuffle(source);n=0;flip=false;render();};
+const startDeck=(which)=>{deck=which;L=shuffle(pool(which));n=0;flip=false;last=null;render();};
+const nextDue=()=>{const t=today(),later=Object.values(S.srs).map(r=>r.due).filter(d=>d>t);if(!later.length)return"";const d=Math.min(...later),k=later.filter(x=>x===d).length;return ` Next review: ${k} card${k===1?"":"s"} ${dayWord(d-t)}.`};
 const render=()=>{
- const current=L[n];
- V.innerHTML=`<h1 class="pt">Flashcards</h1><p class="mut">Source-limited review: RA 11036 and WHO &amp; Calouste Gulbenkian Foundation (2014), <i>Social Determinants of Mental Health</i>. Cards are shuffled by default.</p>
+ const current=L[n],dueN=srDue().length,ids=new Set(pool(deck).map(x=>x.id)),r=current&&S.srs[current.id];
+ V.innerHTML=`<h1 class="pt">Flashcards</h1><p class="mut">Source-limited review: RA 11036 and WHO &amp; Calouste Gulbenkian Foundation (2014), <i>Social Determinants of Mental Health</i>. A card you mark Got it comes back after 1 day, then 3, 7 and 21 days. A missed card stays in today's review.</p>
  <div class="card"><div class="flashcard-decks" role="group" aria-label="Choose flashcard deck">
+ <button class="btn ${deck==='due'?'':'alt'}" data-deck="due">Due today <span class="tag">${dueN}</span></button>
  <button class="btn ${deck==='ra'?'':'alt'}" data-deck="ra">RA 11036 <span class="tag">${decks.ra.length}</span></button>
  <button class="btn ${deck==='sdoh'?'':'alt'}" data-deck="sdoh">SDoMH <span class="tag">${decks.sdoh.length}</span></button>
  <button class="btn ${deck==='missed'?'':'alt'}" data-deck="missed">Missed answers <span class="tag">${S.missedCards.length}</span></button>
+ ${only?`<button class="btn ${deck==='only'?'':'alt'}" data-deck="only">${esc(only.label)} <span class="tag">${only.ids.length}</span></button>`:''}
  </div></div>
- ${!current?`<div class="card"><h3>${deck==='missed'?'No missed answers yet':'Deck complete'}</h3><p>${deck==='missed'?'Mark a card as missed while reviewing RA 11036 or SDoMH and it will appear here.':'You have reached the end of this shuffled deck.'}</p><button class="btn" id="reshuffle">Shuffle again</button> <button class="btn alt" id="resetdeck">Reset deck</button></div>`:`<div class="card fc" id="fc" tabindex="0" role="button" aria-label="Flip flashcard"><div>${flip?`<div class="tag">Answer</div>${esc(current.c[1])}`:`<b>${esc(current.c[0])}</b><div class="note">Tap or press Enter to reveal</div>`}</div></div>
- <p class="note">${n+1}/${L.length} cards &middot; ${(deck==='missed'?0:S.knownCards.filter(id=>id.startsWith(deck+'-')).length)} marked known &middot; ${deck==='missed'?S.missedCards.length:S.missedCards.filter(id=>id.startsWith(deck+'-')).length} missed</p>
+ ${last?`<p class="fc-next" role="status">${last.good?(last.moved?`Got it. That card comes back ${dayWord(last.days)}.`:`Got it. That card is already scheduled ${dayWord(last.days)}.`):"Missed. That card stays in today's review."}</p>`:''}
+ ${!current?`<div class="card"><h3>${deck==='due'?(L.length?'Today\u2019s review is done':'Nothing due today'):deck==='missed'?'No missed answers yet':'Deck complete'}</h3><p>${deck==='due'?`Cards appear here on the day they are due.${nextDue()} You can still practise any deck.`:deck==='missed'?'Mark a card as missed while reviewing RA 11036 or SDoMH and it will appear here.':'You have reached the end of this shuffled deck.'}</p>${deck==='due'?`<button class="btn" data-deck="ra">Open RA 11036</button> <button class="btn alt" data-deck="sdoh">Open SDoMH</button>`:`<button class="btn" id="reshuffle">Shuffle again</button> <button class="btn alt" id="resetdeck">Reset deck</button>`}</div>`:`<div class="card fc" id="fc" tabindex="0" role="button" aria-label="Flip flashcard"><div>${flip?`<div class="tag">Answer</div>${esc(current.c[1])}`:`<b>${esc(current.c[0])}</b><div class="note">Tap or press Enter to reveal</div>`}</div></div>
+ <p class="note">${n+1}/${L.length} cards &middot; ${S.knownCards.filter(id=>ids.has(id)).length} marked known &middot; ${S.missedCards.filter(id=>ids.has(id)).length} missed &middot; ${!r?'new card':r.due<=today()?'due today':'next review '+dayWord(r.due-today())}</p>
  <div class="flashcard-controls"><button class="btn alt" id="pv">Back</button><button class="btn alt" id="flip">${flip?'Hide answer':'Reveal answer'}</button><button class="btn" id="nx">Next</button></div>
- <div class="flashcard-controls"><button class="btn" id="known">✓ Got it</button><button class="btn alt" id="missed">↻ Missed answer</button><button class="btn alt" id="resetdeck">Reset deck</button></div>`}`;
+ <div class="flashcard-controls"><button class="btn" id="known">✓ Got it</button><button class="btn alt" id="missed">↻ Missed answer</button>${deck==='due'||deck==='only'?'':`<button class="btn alt" id="resetdeck">Reset deck</button>`}</div>`}`;
  V.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>startDeck(b.dataset.deck));
- const fc=V.querySelector('#fc');if(fc){fc.onclick=()=>{flip=!flip;render()};fc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip=!flip;render()}};
- V.querySelector('#flip').onclick=()=>{flip=!flip;render()};
- V.querySelector('#nx').onclick=()=>{n++;flip=false;render()};V.querySelector('#pv').onclick=()=>{n=Math.max(0,n-1);flip=false;render()};
- V.querySelector('#known').onclick=()=>{if(!S.knownCards.includes(current.id))S.knownCards.push(current.id);S.missedCards=S.missedCards.filter(id=>id!==current.id);save();n++;flip=false;render()};
- V.querySelector('#missed').onclick=()=>{if(!S.missedCards.includes(current.id))S.missedCards.push(current.id);S.knownCards=S.knownCards.filter(id=>id!==current.id);save();n++;flip=false;render()};
+ const fc=V.querySelector('#fc');if(fc){fc.onclick=()=>{flip=!flip;last=null;render()};fc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip=!flip;last=null;render()}};
+ V.querySelector('#flip').onclick=()=>{flip=!flip;last=null;render()};
+ V.querySelector('#nx').onclick=()=>{n++;flip=false;last=null;render()};V.querySelector('#pv').onclick=()=>{n=Math.max(0,n-1);flip=false;last=null;render()};
+ V.querySelector('#known').onclick=()=>{last=srMark(current.id,true);n++;flip=false;render()};
+ V.querySelector('#missed').onclick=()=>{last=srMark(current.id,false);if(deck==='due'&&L.filter(x=>x.id===current.id).length<3)L.push(current);n++;flip=false;render()};
  }
  const reset=V.querySelector('#resetdeck');if(reset)reset.onclick=resetDeck;
  const reshuffle=V.querySelector('#reshuffle');if(reshuffle)reshuffle.onclick=()=>startDeck(deck);
 };
-startDeck("ra");
+startDeck(only&&!first?"only":first||(srDue().length?"due":"ra"));
 }
 function cases(){V.innerHTML=`<h1 class="pt">Case simulator</h1>${D.cases.map((c,i)=>`<div class="card"><h3>${esc(c.title)} ${S.cases[i]!=null?`<span class="tag">done ${S.cases[i]}/${c.steps.length}</span>`:""}</h3><p class="mut">${esc(c.intro)}</p><button class="btn" data-c="${i}">Open case</button></div>`).join("")}`;
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>runCase(+b.dataset.c))}
@@ -169,7 +241,7 @@ V.oninput=()=>{const p=[...document.querySelectorAll("[data-i]:checked")].map(x=
 function ref(){V.innerHTML=`<h1 class="pt">RA 11036 quick map</h1><div class="card"><table><tr><th>Sec.</th><th>Topic</th><th>Key points</th></tr>${D.ref.map(r=>`<tr><td>${String(r[0]).replace(/\d+/g,m=>`<a class="act-link" href="#/law" data-act-ref="${m}">${m}</a>`)}</td><td><b>${r[1]}</b></td><td>${esc(r[2])}</td></tr>`).join("")}</table></div><p class="note">Source text: <a href="https://lawphil.net/statutes/repacts/ra2018/ra_11036_2018.html" target="_blank" rel="noopener">RA 11036, Lawphil</a>. WHO &amp; Calouste Gulbenkian Foundation (2014). <i>Social determinants of mental health.</i> Geneva: WHO. NCMH crisis line 1553 (verify numbers before distribution).</p>`}
 function law(){
  const chapters=window.LAW||[];
- V.innerHTML=`<h1 class="pt">Republic Act No. 11036 — Mental Health Act</h1><p class="mut">Complete statutory text, organized by chapter and section. This in-app transcription was audited against the signed Act scan; it is provided as an educational reference and is not a legal certification. The signed Act scan is the controlling source.</p><p><a href="https://upload.wikimedia.org/wikipedia/commons/e/e1/Republic_Act_No._11036_%2820180620-RA-11036-RRD%29.pdf" target="_blank" rel="noopener">Open the signed Act PDF ↗</a> &nbsp; <a href="https://lawphil.net/statutes/repacts/ra2018/ra_11036_2018.html" target="_blank" rel="noopener">Cross-check Lawphil ↗</a></p><label for="act-search">Search sections</label><input id="act-search" type="search" placeholder="Search terms, section numbers, or topics"><div id="act-chapters">${chapters.map(ch=>`<section class="card" id="act-chapter-${esc(ch.c.replace(/^Chapter\s*/i,''))}"><h3>${esc(ch.c)} — ${esc(ch.t)}</h3>${ch.s.map(sec=>`<details class="act-section card" id="act-section-${esc(sec[0])}" data-act-search="${esc((sec[0]+' '+sec[1]+' '+sec[2]).toLowerCase())}"><summary><b>Section ${esc(sec[0])}. ${esc(sec[1])}</b></summary><p style="white-space:pre-line">${esc(sec[2])}</p>${irrNote(sec[0])}<p class="note">Signed-Act transcription · <a href="https://upload.wikimedia.org/wikipedia/commons/e/e1/Republic_Act_No._11036_%2820180620-RA-11036-RRD%29.pdf" target="_blank" rel="noopener">Open signed Act PDF</a> · <a href="https://lawphil.net/statutes/repacts/ra2018/ra_11036_2018.html" target="_blank" rel="noopener">Lawphil cross-check</a></p></details>`).join('')}</section>`).join('')}</div><p class="note">The complete statutory text is retained for offline study. The signed Act scan is the primary source; searchable reproductions such as Lawphil are secondary cross-checks and may contain transcription or OCR artifacts. This reference is educational and is not legal advice.</p>`;
+ V.innerHTML=`<h1 class="pt">Republic Act No. 11036 — Mental Health Act</h1><p class="mut">Complete statutory text, organized by chapter and section. This in-app transcription was audited against the signed Act scan; it is provided as an educational reference and is not a legal certification. The signed Act scan is the controlling source.</p><p><a href="https://upload.wikimedia.org/wikipedia/commons/e/e1/Republic_Act_No._11036_%2820180620-RA-11036-RRD%29.pdf" target="_blank" rel="noopener">Open the signed Act PDF ↗</a> &nbsp; <a href="https://lawphil.net/statutes/repacts/ra2018/ra_11036_2018.html" target="_blank" rel="noopener">Cross-check Lawphil ↗</a></p><label for="act-search">Search sections</label><input id="act-search" type="search" placeholder="Search terms, section numbers, or topics"><div id="act-chapters">${chapters.map(ch=>`<section class="card" id="act-chapter-${esc(ch.c.replace(/^Chapter\s*/i,''))}"><h3>${esc(ch.c)} — ${esc(ch.t)}</h3>${ch.s.map(sec=>`<details class="act-section card" id="act-section-${esc(sec[0])}" data-act-search="${esc((sec[0]+' '+sec[1]+' '+sec[2]).toLowerCase())}"><summary><b>Section ${esc(sec[0])}. ${esc(sec[1])}</b></summary><p style="white-space:pre-line">${esc(sec[2])}</p>${irrNote(sec[0])}${practiceHTML(parseInt(sec[0],10))}<p class="note">Signed-Act transcription · <a href="https://upload.wikimedia.org/wikipedia/commons/e/e1/Republic_Act_No._11036_%2820180620-RA-11036-RRD%29.pdf" target="_blank" rel="noopener">Open signed Act PDF</a> · <a href="https://lawphil.net/statutes/repacts/ra2018/ra_11036_2018.html" target="_blank" rel="noopener">Lawphil cross-check</a></p></details>`).join('')}</section>`).join('')}</div><p class="note">The complete statutory text is retained for offline study. The signed Act scan is the primary source; searchable reproductions such as Lawphil are secondary cross-checks and may contain transcription or OCR artifacts. This reference is educational and is not legal advice.</p>`;
  const input=$('#act-search');input.addEventListener('input',()=>{const q=input.value.trim().toLowerCase();V.querySelectorAll('[data-act-search]').forEach(el=>{el.hidden=!!q&&!el.dataset.actSearch.includes(q);if(q&& !el.hidden)el.open=true});V.querySelectorAll('#act-chapters > section').forEach(ch=>{ch.hidden=!!q&&!Array.from(ch.querySelectorAll('[data-act-search]')).some(el=>!el.hidden)});});
 }
 function sdohCases(){
@@ -809,7 +881,7 @@ window.MH={tabs,navGroups,names,render,searchIndex,openSearchResult,
  exportPayload(){let community={};try{community=JSON.parse(localStorage.getItem('mhComm')||'{}')}catch(_){}
   return{format:'mh-trainer-progress',version:1,exportedAt:new Date().toISOString(),progress:S,community}},
  validBackup(obj){return !!(obj&&obj.format==='mh-trainer-progress'&&obj.progress&&typeof obj.progress==='object'&&!Array.isArray(obj.progress))},
- importPayload(obj){S=Object.assign(DEFAULTS(),obj.progress);const d=DEFAULTS();Object.keys(d).forEach(k=>{const bad=Array.isArray(d[k])?!Array.isArray(S[k]):(!S[k]||typeof S[k]!=='object'||Array.isArray(S[k]));if(bad)S[k]=d[k]});['knownCards','missedCards'].forEach(k=>{if(S[k]!=null&&!Array.isArray(S[k]))delete S[k]});save();
+ importPayload(obj){S=Object.assign(DEFAULTS(),obj.progress);const d=DEFAULTS();Object.keys(d).forEach(k=>{const bad=Array.isArray(d[k])?!Array.isArray(S[k]):(!S[k]||typeof S[k]!=='object'||Array.isArray(S[k]));if(bad)S[k]=d[k]});['knownCards','missedCards'].forEach(k=>{if(S[k]!=null&&!Array.isArray(S[k]))delete S[k]});migrateCards();save();
   try{if(obj.community&&typeof obj.community==='object')localStorage.setItem('mhComm',JSON.stringify(obj.community));else localStorage.removeItem('mhComm')}catch(_){}},
  counts(P){P=P||S;const n=o=>o&&typeof o==='object'?Object.keys(o).length:0;return{quiz:n(P.quiz),cases:n(P.cases)+Object.values(P.sdomhLearning||{}).filter(x=>x&&x.completed).length+Object.values(P.mhaPathways||{}).filter(x=>x&&x.completed).length,osce:Object.values(P.osce||{}).filter(x=>x&&x.completed).length,cards:(P.knownCards||[]).length}}
 };

@@ -3,6 +3,19 @@
    Add an entry for every release, then bump APP_META.version, VERSION in sw.js, and "Latest version" in the footer / README. */
 window.APP_CHANGELOG = [
   {
+    version: '35.2.0',
+    date: '2026-12-23',
+    title: 'Spaced review, practice by section, Mastery map',
+    summary: 'Flashcards now come back on a schedule, every section of the Act links to its own practice, and a new map shows which sections you know.',
+    items: [
+      { type: 'feature', text: 'Flashcards: a card you mark Got it comes back after 1 day, then 3, 7 and 21 days. A missed card stays in today\u2019s review. A new Due today deck opens first when cards are due, and Home shows the count.', href: '#/cards' },
+      { type: 'feature', text: 'The Act: each section now has Practice this section, with its flashcards, quiz questions, and the cases, pathways and OSCE stations that use it.', href: '#/law' },
+      { type: 'feature', text: 'New Mastery map: each section with practice items is marked Strong, Shaky or Untouched from your own answers. Tap one to drill it, or drill all shaky sections at once.', href: '#/mastery' },
+      { type: 'update', text: 'The Quiz and Flashcards can be opened on one section or a chosen set of sections.' },
+      { type: 'content', text: 'Flashcards for Secs. 5(t), 6, 15, 23, 24, 25, 27, 31, 35, 36, 37 and 43 were rewritten from the text of the Act so each one tests a fact. Five repeated cards were merged. Cards you had marked known are kept and are due for a first check today.' }
+    ]
+  },
+  {
     version: '35.1.0',
     date: '2026-12-23',
     title: 'Current national framework cited',
