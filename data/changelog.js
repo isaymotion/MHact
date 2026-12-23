@@ -3,6 +3,15 @@
    Add an entry for every release, then bump APP_META.version, VERSION in sw.js, and "Latest version" in the footer / README. */
 window.APP_CHANGELOG = [
   {
+    version: '35.1.0',
+    date: '2026-12-23',
+    title: 'Current national framework cited',
+    items: [
+      { type: 'content', text: 'Wherever the DOH National Mental Health Strategic Plan 2019–2023 is cited (OSCE stations, facilitator sheets, About), the app now names its successor: the Philippine Council for Mental Health Strategic Framework 2024–2028, launched 12 October 2023, with a link.' },
+      { type: 'content', text: 'New glossary entry for the 2024–2028 Strategic Framework.', href: '#/glossary' }
+    ]
+  },
+  {
     version: '35.0.0',
     date: '2026-12-23',
     title: 'Same look as the other apps',

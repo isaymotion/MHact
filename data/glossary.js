@@ -217,6 +217,27 @@ window.GLOSSARY=[
     "tags": []
   },
   {
+    "term": "Philippine Council for Mental Health Strategic Framework 2024–2028",
+    "definition": "The five-year national framework that guides mental health policies, programs and services, launched by the DOH with WHO on 12 October 2023. It follows the DOH National Mental Health Strategic Plan 2019–2023. The Council itself is created by RA 11036.",
+    "sources": [
+      {
+        "kind": "act",
+        "ref": "39",
+        "label": "RA 11036, Sec. 39"
+      },
+      {
+        "kind": "other",
+        "label": "DOH and WHO joint news release, 12 Oct 2023"
+      }
+    ],
+    "tags": [
+      "PCMH",
+      "strategic plan",
+      "national plan",
+      "policy"
+    ]
+  },
+  {
     "term": "Psychiatric or neurologic emergency",
     "definition": "A condition posing a serious and immediate threat to a service user's or another person's health and well-being, requiring immediate medical intervention.",
     "sources": [

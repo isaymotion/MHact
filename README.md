@@ -48,7 +48,7 @@ The intervention answer key is an educational aid. Multiple plans may be reasona
 - DOH *National Mental Health Strategic Plan 2019–2023*: https://doh.gov.ph/wp-content/uploads/2023/08/Mental-Health-Strategic-Plan.pdf
 - WHO & Calouste Gulbenkian Foundation (2014), *Social determinants of mental health*.
 
-The 2019–2023 strategic plan is identified by its actual period and is not represented as the current plan. OSCE stations, scoring prompts, and model responses are educational material, not validated national assessment tools or quotations from statute. Check the full Act, current implementing rules and regulations, local protocols, and authoritative sources before clinical or legal use. Fictional cases only. Not legal or clinical advice.
+The 2019–2023 strategic plan is identified by its actual period and is not represented as the current plan. Its successor, the Philippine Council for Mental Health Strategic Framework 2024–2028 (launched by the DOH with WHO on 12 October 2023), is named wherever the older plan is cited: https://www.who.int/philippines/news/detail/12-10-2023-doh--who-launch-philippine-council-for-mental-health-strategic-framework-2024-2028 OSCE stations, scoring prompts, and model responses are educational material, not validated national assessment tools or quotations from statute. Check the full Act, current implementing rules and regulations, local protocols, and authoritative sources before clinical or legal use. Fictional cases only. Not legal or clinical advice.
 
 ---
 Created by Isabella Navarro, MD · Latest version December 2026 · SDoMH Intervention Matching Release 4 · isaymotion@gmail.com
