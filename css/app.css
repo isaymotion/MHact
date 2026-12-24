@@ -565,7 +565,10 @@ label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bott
 #view .btn .tag{color:inherit}                                  /* deck counts inside a solid button were invisible */
 .flashcard-decks,.flashcard-controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #view [hidden]{display:none!important}
-#view pre,#view .pcard,#view td,#view th{overflow-wrap:anywhere}
+#view pre,#view .pcard{overflow-wrap:anywhere}
+#view td,#view th{overflow-wrap:break-word}   /* 'anywhere' let narrow phone columns break words in half: now only the last column may */
+#view td:last-child{overflow-wrap:anywhere}
+@media (max-width:560px){#view td,#view th{padding-left:4px;padding-right:4px}#view td:last-child{min-width:96px}}
 @media (min-width:721px){.swipe{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 /* ---------- 35.2.0: spaced review, Practice this section, Mastery map ---------- */
 .fc-next{margin:10px 0;padding:10px 14px;border-radius:12px;background:var(--tint);border:1px solid var(--rule);font:600 .95rem/1.4 var(--sans);color:var(--ink)}

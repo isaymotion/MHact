@@ -11,6 +11,17 @@ window.APP_CHANGELOG = [
     ]
   },
   {
+    version: '37.0.1',
+    date: '2026-12-24',
+    title: 'Small display fixes',
+    items: [
+      { type: 'correction', text: 'OSCE stations, the mock circuit, legal cases, Act pathways and SDoMH cases now open at the top of the page.', href: '#/osce' },
+      { type: 'correction', text: 'Tables no longer split words in half on phones (Act reference map, Social screen).', href: '#/ref' },
+      { type: 'correction', text: 'OSCE station 5: two suggested actions that repeated each other are now one.', href: '#/osce' },
+      { type: 'correction', text: 'Faculty tools: the learner review now says where to find Export backup.', href: '#/faculty' }
+    ]
+  },
+  {
     version: '37.0.0',
     date: '2026-12-24',
     title: 'Exam mode, confidence rating, OSCE scores that save',
